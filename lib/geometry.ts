@@ -27,8 +27,15 @@ export function createArcPath(
   const y3 = cy + outerR * Math.sin(endAngle);
   const x4 = cx + innerR * Math.cos(endAngle);
   const y4 = cy + innerR * Math.sin(endAngle);
-  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-  return `M ${x1} ${y1} L ${x2} ${y2} A ${outerR} ${outerR} 0 ${largeArc} 1 ${x3} ${y3} L ${x4} ${y4} A ${innerR} ${innerR} 0 ${largeArc} 0 ${x1} ${y1} Z`;
+  // SVG arcs with coincident endpoints disappear. Split long sweeps so even
+  // nearly complete rings survive coordinate rounding without losing the gap.
+  const split = endAngle - startAngle > Math.PI;
+  const mid = (startAngle + endAngle) / 2;
+  const outer = `A ${outerR} ${outerR} 0 0 1`;
+  const inner = `A ${innerR} ${innerR} 0 0 0`;
+  const outerMid = split ? `${outer} ${cx + outerR * Math.cos(mid)} ${cy + outerR * Math.sin(mid)} ` : '';
+  const innerMid = split ? `${inner} ${cx + innerR * Math.cos(mid)} ${cy + innerR * Math.sin(mid)} ` : '';
+  return `M ${x1} ${y1} L ${x2} ${y2} ${outerMid}${outer} ${x3} ${y3} L ${x4} ${y4} ${innerMid}${inner} ${x1} ${y1} Z`;
 }
 
 /**

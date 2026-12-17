@@ -67,7 +67,7 @@ An E-value estimates how many chance matches of this score or better to expect f
 
 ## Reproduce the search
 
-For the worked examples, use **blastn** with **BLAST Options** empty. BRIGX supplies the input files, database and output format. The legacy worker sets the E-value threshold to `1e-5` and disables low-complexity filtering with `-F F`. The older interface may mention megablast, but its default legacy command does not explicitly request megablast mode.
+The first comparison uses BLAST+ with its default megablast task. The three-genome *E. coli* example specifies Legacy to reproduce the published figures in this manual. Both use an E-value threshold of `1e-5` and disable low-complexity filtering by default. BRIGX manages the input files and output format.
 
 | Purpose | Legacy option | BLAST+ equivalent where available |
 |---|---|---|
@@ -75,7 +75,7 @@ For the worked examples, use **blastn** with **BLAST Options** empty. BRIGX supp
 | Enable nucleotide low-complexity filtering | `-F T` | `-dust yes` |
 | Set word size | `-W 11` | `-word_size 11` |
 
-If **BLAST Engine** is available, use the examples in the help beside **BLAST Options** for the selected engine. A change of engine can change scoring, search defaults and the number of secondary hits. Record the engine and options alongside your result.
+Use the examples in the help beside **BLAST Options** for the selected engine. A change of engine can change scoring, search defaults and the number of secondary hits. Record the engine and options alongside your result.
 
 ## Low-complexity sequence
 
@@ -90,6 +90,6 @@ A gap may reflect missing query sequence, divergence, unknown bases, a break in 
 
 ## Choosing a BLAST engine
 
-In **Parameters → BLAST Engine**, select **BLAST Legacy 2.2.26** (the default for new and older sessions) or **BLAST+ 2.17.0 (BioWasm)**. Both run locally. The first BLAST+ run loads about 12 MB of WebAssembly.
+New comparisons start with **BLAST+ 2.17.0 (BioWasm)**. To reproduce an older comparison, choose **Parameters → BLAST Engine → BLAST Legacy 2.2.26**. Saved sessions retain their selected engine. Sessions saved before the engine selector was introduced open with Legacy. Both engines run locally. The first BLAST+ run loads about 12 MB of WebAssembly.
 
 BLAST+ uses nucleotide references and queries with the megablast task by default. To use traditional blastn scoring, enter `-task blastn` in **BLAST Options**. The help button lists supported flags. Each engine keeps its own options, so switching back restores your previous settings. Run alignments again after switching engines.

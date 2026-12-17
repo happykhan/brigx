@@ -4,7 +4,7 @@ import path from 'node:path'
 const FIXTURES = path.join(process.cwd(), 'tests/fixtures')
 const REFERENCE = path.join(FIXTURES, 'reference.fa')
 const QUERY = path.join(FIXTURES, 'query.fa')
-const BLAST_ASSETS = ['formatdb.js', 'formatdb.wasm', 'blastall.js', 'blastall.wasm']
+const BLAST_ASSETS = ['blastn.js', 'blastn.wasm']
 
 test('Vite development mode completes an alignment without transforming public BLAST assets', async ({ page }) => {
   const pageErrors: string[] = []

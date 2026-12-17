@@ -26,6 +26,12 @@ test('the manual opens separately, supports search under production CSP and serv
 
 test('the two practice queries reproduce the coverage in the manual', async ({ page }) => {
   await page.goto('/app')
+  await expect(page.getByLabel('BLAST Engine')).toHaveValue('plus')
+  const assets = new Set<string>()
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/wasm/blast/')) assets.add(path)
+  })
   await page.getByLabel('Reference genome file').setInputFiles('docs/tutorial/reference.fa')
   await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible()
   for (const name of ['complete', 'gap']) {
@@ -35,4 +41,5 @@ test('the two practice queries reproduce the coverage in the manual', async ({ p
   await page.getByRole('button', { name: 'Run Alignments' }).click()
   await expect(page.getByText('Coverage: 100.0% | Avg Identity: 100.0%')).toBeVisible()
   await expect(page.getByText('Coverage: 80.0% | Avg Identity: 100.0%')).toBeVisible()
+  expect([...assets].sort()).toEqual(['/wasm/blast/blastn.js', '/wasm/blast/blastn.wasm'])
 })

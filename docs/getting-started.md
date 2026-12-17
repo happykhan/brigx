@@ -37,7 +37,7 @@ Keep the other three files for the later exercises. An N means that the base is 
 
 ## 3. Run the comparison
 
-In **Parameters**, leave **Minimum Identity** at 70%, **Minimum Alignment Length** at 1,000 bp and **BLAST Program** at **blastn**. Leave **BLAST Options** blank. These examples use BLAST Legacy 2.2.26. If an engine selector is present, choose Legacy to reproduce the examples.
+In **Parameters**, leave **Minimum Identity** at 70%, **Minimum Alignment Length** at 1,000 bp and **BLAST Program** at **blastn**. Leave **BLAST Options** blank. Leave **BLAST Engine** set to **BLAST+ 2.17.0 (BioWasm)**. It uses megablast by default.
 
 Choose **Run Alignments**. The first run loads the BLAST program. Keep the tab open until the completion message appears. Your input files are processed in the browser.
 

@@ -6,7 +6,7 @@ A browser-based circular genome comparison tool — the successor to [BRIG](http
 
 ## Features
 
-- **BLAST in the browser** via WebAssembly (BLAST Legacy 2.2.26 by default or BLAST+ 2.17.0 via BioWasm)
+- **BLAST in the browser** via WebAssembly (BLAST+ 2.17.0 via BioWasm by default, with BLAST Legacy 2.2.26 available)
 - **4 parallel alignment workers** using Web Workers for fast whole-genome comparisons
 - **GC content and GC skew** rings with adaptive scaling
 - **Annotations** from GenBank features, tab-delimited files (BRIG 5-column csv format), BedGraph, Wiggle, BED

@@ -1,50 +1,56 @@
-# Sessions and sharing
+# Save, reopen and share a comparison
 
-BRIGX distinguishes editable sessions from read-only result views.
+## Choose the right download
 
-## Save and load an editable session
+| Goal | Save | Reopen with |
+|---|---|---|
+| Continue editing | **Save session** | **Load session** in the web app |
+| Let someone explore a finished comparison | **Save session** after the plot is ready | **Viewer** |
+| Reuse feature positions | **Export TSV** in the annotation editor | **Load File** in another overlay |
+| Inspect BLAST matches | **Download** beside the relevant ring in Statistics | A text editor or spreadsheet |
+| Analyse the plot programmatically | **Data** | A JSON reader |
+| Place the figure in a document | **SVG** or **PNG** | An image viewer or editor |
 
-Select **Save session** to download a JSON session file. Select **Load session** to restore it. Modern sessions can include the computed result, allowing the plot to reopen without immediately rerunning the alignment.
+## Save a session
 
-Keep the original genome files as part of the analysis record even when a result is embedded in the session.
+1. Wait for the comparison to finish and confirm the expected rings in **Statistics**.
+2. Select **Save session** near the top of the web app. Save the JSON beside your original files.
+3. Open a new tab with [Viewer](https://brigx.genomicx.org/viewer). Click **Choose result or session file** and select that JSON.
+4. Check two details a reader should see, such as the query names and the coverage of a particular ring.
 
-## Public BRIGX session URLs
+The session stores ring settings, annotations, parameters, image settings and filenames. A session saved with a result also includes the computed plot. The original input files are not bundled. A configuration-only session has no result for Viewer to display.
 
-The **Viewer** can load a public BRIGX result or session from a supported public URL. It shows the interactive plot, reference and query statistics, per-ring coverage and average identity. Where the saved result contains the original tabular BLAST output, each query ring also provides a **Download** action. A viewer can inspect and download these results without editing them, then choose **Edit session** when the source contains an editable session.
+!!! tip "Try this before sending the file"
+    The **Data** button and **Save session** both download JSON. If you see a file named `brig-data-…json`, you have the raw plot. Return to the web app and use **Save session** to create the interactive copy.
 
-Only publish session files whose sequence and metadata are safe to make public.
+## Resume editing
 
-## URL loading
+Open the [web app](https://brigx.genomicx.org/app), select **Load session** and choose the saved JSON. If a result is present you can inspect it and change its appearance. To rerun the comparison, select the original reference and add the original query or graph files back to the corresponding cards. Check their order and the spacer size before running.
 
-An editable workspace can load a public session through the `url` query parameter:
+If you have an older session with no result, use this same procedure. If all you have is a PNG or SVG, you can view the image but cannot reconstruct its alignments.
 
-```text
-/app?url=https://github.com/OWNER/REPOSITORY/blob/BRANCH/session.json
-```
+## Share privately or by public link
 
-The read-only viewer accepts the same public session URL through its form or through the `url` query parameter:
+For a private handover, transfer the session through a channel appropriate for your data. The recipient can open the local file directly in Viewer. A result can expose file names, reference identifiers, feature labels, interval coordinates, coverage and tabular alignment output. Review these before distributing it.
 
-```text
-/viewer?url=https://github.com/OWNER/REPOSITORY/blob/BRANCH/session.json
-```
+For a session that is already public:
 
-The URL input is labelled **Public BRIGX session URL**. Supported providers are:
+1. Copy a supported URL from the table below.
+2. In **Viewer**, paste it into **Public BRIGX session URL** and submit the form.
+3. Check the title and ring names. Copy the resulting Viewer address to share that view. A link pinned to a commit retains the same file version.
+4. For an editable public session, **Edit session** opens the workspace. The original files are still required to rerun it.
+
+[Try a public example in Viewer](https://brigx.genomicx.org/viewer?url=https%3A%2F%2Fgithub.com%2Fhappykhan%2Fbrigx%2Fblob%2Fe0f2c138e7603f8edec11fea04ec54c0a93a956f%2Fpublic%2Fexamples%2Fecoli-comparison.brigx-session.json). This downloads the repository example, around 13 MB. Its rings differ from the smaller practice exercise.
 
 | Provider | Accepted links |
 | --- | --- |
 | GitHub | Repository `/blob/` links and `raw.githubusercontent.com` file links |
-| GitLab.com | Repository `/-/blob/` and `/-/raw/` links, including nested namespaces and refs containing slashes |
-| GitHub Gists | Gist pages (optionally pinned to a revision) and `gist.githubusercontent.com` raw-file links |
-| Zenodo | Exact `/records/<id>` record links and `/records/<id>/files/<filename>` links (optionally `?download=1`) |
+| GitLab.com | Repository `/-/blob/` and `/-/raw/` links, including nested groups and branch names containing slashes. Pin the commit if a branch and tag share a name but point to different commits. |
+| GitHub Gists | Public Gist pages (optionally pinned to a revision) and `gist.githubusercontent.com` raw-file links |
+| Zenodo | Exact version `/records/<id>` links and `/records/<id>/files/<filename>` links (optionally `?download=1`) |
 
-`/preview?url=…` remains an alias of `/viewer?url=…`; `/app?url=…` opens an editable session. The original source URL stays in the address bar and is passed unchanged to **Edit session**. Result-only files can be viewed but are not editable sessions.
+A Gist page or Zenodo record must contain exactly one file ending in `.brigx-session.json` or `.brigx-result.json`. Otherwise, copy the specific Gist raw URL or Zenodo file URL. Use a version-specific Zenodo record to avoid redirects.
 
-A Gist page or Zenodo record must contain exactly one file ending in `.brigx-session.json` or `.brigx-result.json`. If there are no matching files, use a direct file link. If there are multiple matching files, choose the desired raw-file link explicitly. Downloaded JSON still passes BRIGX's session/result validation. Gist file content is downloaded from its approved raw URL even when the metadata contains only truncated content. Incomplete Gist file lists are rejected.
+`/preview?url=…` is an alias of `/viewer?url=…`; `/app?url=…` opens an editable session. Result-only files are read-only. **Edit session** keeps the original public URL.
 
-GitLab's web raw endpoint does not allow browser cross-origin reads. BRIGX resolves the complete ref/path using public branch/tag metadata, then downloads from GitLab's public files API at the resolved commit. A branch/tag name collision with different commits requires a commit-pinned file URL. No self-hosted GitLab domains are supported.
-
-Zenodo resolves both record and direct file links through its public API and downloads the API-provided file link. Direct file links select that filename explicitly even when the record has several BRIGX files. It loads the requested record version. It does not follow a record's “latest version” link. Use an exact version record rather than a concept record that redirects.
-
-All requests use HTTPS, omit credentials, disable caching and reject redirects before they are followed. Only the listed providers' exact API/raw origins are allowed. URLs containing credentials, authentication tokens, custom ports or unsupported query parameters are rejected. Private resources, OAuth and arbitrary URL downloads are not supported. One 20-second deadline covers resolution and download; each response is limited to 25 MB, checked from both declared length and streamed bytes.
-
-Opening a saved session restores its plot and editing controls, not its source FASTA files. Re-add the reference and query files before rerunning BLAST. A failed URL can be retried or replaced, and local session loading remains available.
+BRIGX fetches public URLs over HTTPS without credentials. Redirects, tokens, custom ports and private resources are unsupported. The download and any metadata requests share a 20-second deadline. Each response is limited to 25 MB. To avoid publishing a file, use the local file chooser.

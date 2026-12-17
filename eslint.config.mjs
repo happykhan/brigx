@@ -23,6 +23,7 @@ export default tseslint.config(
       "site/**",
       ".pixi/**",
       "public/wasm/**",
+      "public/docs/**",
       "jest.config.js",
       "jest.setup.js",
       "tailwind.config.ts",

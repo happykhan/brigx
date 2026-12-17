@@ -29,6 +29,8 @@ export function useBRIGController() {
     minAlignmentLength: 1000,
     colorScheme: 'blue-red',
     forceAlignment: false,
+    // Only new workspaces default to BLAST+. Older sessions omit the engine and use Legacy.
+    blastEngine: 'plus',
     alignerOptions: ''
   });
   const [progress, setProgress] = useState<ProgressUpdate>({ step: 'idle', percent: 0 });

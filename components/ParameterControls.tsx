@@ -20,6 +20,10 @@ export default function ParameterControls({
   const [showProgramHelp, setShowProgramHelp] = useState(false);
   const [showOptionsHelp, setShowOptionsHelp] = useState(false);
 
+  const plus = params.blastEngine === 'plus';
+  const translated = params.blastProgram === 'blastx';
+  const optionsKey = plus ? 'blastPlusOptions' : 'alignerOptions';
+
   return (
     <div className="space-y-4">
       <div className="flex gap-4">
@@ -95,8 +99,22 @@ export default function ParameterControls({
       </div>
 
       <div>
+        <label className="label" htmlFor="blast-engine">BLAST Engine</label>
+        <select
+          id="blast-engine"
+          value={params.blastEngine ?? 'legacy'}
+          onChange={e => setParams({ ...params, blastEngine: e.target.value === 'plus' ? 'plus' : 'legacy' })}
+          disabled={disabled}
+          className="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <option value="plus">BLAST+ 2.17.0 (BioWasm)</option>
+          <option value="legacy">BLAST Legacy 2.2.26</option>
+        </select>
+      </div>
+
+      <div>
         <div className="flex items-center gap-1">
-          <label className="label">BLAST Program</label>
+          <label className="label" htmlFor="blast-program">BLAST Program</label>
           <button
             type="button"
             onClick={() => setShowProgramHelp(true)}
@@ -106,21 +124,23 @@ export default function ParameterControls({
           >?</button>
         </div>
         <select
-          value={params.blastProgram || 'blastn'}
+          id="blast-program"
+          value={plus ? 'blastn' : params.blastProgram || 'blastn'}
           onChange={(e) => setParams({ ...params, blastProgram: e.target.value as 'blastn' | 'blastx' })}
-          disabled={disabled}
+          disabled={disabled || plus}
           className="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <option value="blastn">blastn (nucleotide vs nucleotide)</option>
-          <option value="blastx">blastx (translated nucleotide vs protein)</option>
+          {!plus && <option value="blastx">blastx (translated nucleotide vs protein)</option>}
         </select>
       </div>
 
       <div>
         <div className="flex items-center gap-1">
-          <label className="label">BLAST Options</label>
+          <label className="label" htmlFor="blast-options">BLAST Options</label>
           <button
             type="button"
+            aria-label="BLAST Options help"
             onClick={() => setShowOptionsHelp(true)}
             className="text-xs rounded-full w-4 h-4 flex items-center justify-center"
             style={{ color: 'var(--gx-text-muted)', border: '1px solid var(--gx-border)' }}
@@ -129,13 +149,20 @@ export default function ParameterControls({
         </div>
         <input
           type="text"
-          value={params.alignerOptions || ''}
-          onChange={(e) => setParams({ ...params, alignerOptions: e.target.value })}
+          id="blast-options"
+          value={params[optionsKey] || ''}
+          onChange={(e) => setParams({ ...params, [optionsKey]: e.target.value })}
           disabled={disabled}
-          placeholder="e.g., -W 11 -e 1e-3"
+          placeholder={plus
+            ? 'e.g. -word_size 11 -evalue 1e-3'
+            : `e.g. -W ${translated ? 3 : 11} -e 1e-3`}
           className="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed font-mono text-sm"
         />
-        <p className="mt-1 text-xs" style={{ color: 'var(--gx-text-muted)' }}>Default: megablast -e 1e-5</p>
+        <p className="mt-1 text-xs" style={{ color: 'var(--gx-text-muted)' }}>
+          {plus
+            ? 'Default: megablast -evalue 1e-5 -dust no'
+            : `Default: ${translated ? 'blastx' : 'blastn'} -e 1e-5 -F F`}
+        </p>
       </div>
 
       {isMultiFasta && (
@@ -167,12 +194,14 @@ export default function ParameterControls({
             <div className="space-y-3 text-sm" style={{ color: 'var(--gx-text)' }}>
               <div className="p-3 rounded" style={{ background: 'var(--gx-surface)' }}>
                 <strong>blastn</strong>
-                <p className="mt-1" style={{ color: 'var(--gx-text-muted)' }}>Nucleotide vs nucleotide. Default for whole genome comparisons. Uses megablast algorithm for speed.</p>
+                <p className="mt-1" style={{ color: 'var(--gx-text-muted)' }}>Nucleotide vs nucleotide. Default for whole genome comparisons.{plus && ' BLAST+ uses megablast by default.'}</p>
               </div>
-              <div className="p-3 rounded" style={{ background: 'var(--gx-surface)' }}>
-                <strong>blastx</strong>
-                <p className="mt-1" style={{ color: 'var(--gx-text-muted)' }}>Translated nucleotide vs protein database. Use when the reference contains protein sequences and queries are nucleotide. Better for detecting divergent homologs.</p>
-              </div>
+              {!plus && (
+                <div className="p-3 rounded" style={{ background: 'var(--gx-surface)' }}>
+                  <strong>blastx</strong>
+                  <p className="mt-1" style={{ color: 'var(--gx-text-muted)' }}>Translated nucleotide vs protein database. Use when the reference contains protein sequences and queries are nucleotide. Better for detecting divergent homologs.</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -183,23 +212,29 @@ export default function ParameterControls({
         <div className="fixed inset-0 flex items-center justify-center z-50 p-4" style={{ background: 'rgba(0, 0, 0, 0.6)' }} onClick={() => setShowOptionsHelp(false)}>
           <div className="rounded-lg max-w-md w-full p-6" style={{ background: 'var(--gx-bg-alt)' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold" style={{ color: 'var(--gx-text)' }}>BLAST Options (Legacy 2.2.26)</h3>
+              <h3 className="text-lg font-bold" style={{ color: 'var(--gx-text)' }}>BLAST Options ({plus ? 'BLAST+ 2.17.0' : 'Legacy 2.2.26'})</h3>
               <button onClick={() => setShowOptionsHelp(false)} style={{ color: 'var(--gx-text-muted)' }}>&times;</button>
             </div>
             <div className="space-y-2 text-sm" style={{ color: 'var(--gx-text)' }}>
-              {[
-                { flag: 'e', desc: 'E-value threshold. Default: 10. Use 1e-5 for stringent filtering.' },
-                { flag: 'F', desc: 'Low-complexity filter. T = on (default), F = off. Turning off may fill alignment gaps.' },
-                { flag: 'W', desc: 'Word size. blastn default: 11, megablast: 28. Smaller = more sensitive but slower.' },
-                { flag: 'n', desc: 'MegaBLAST mode. T = on, F = off. BRIGX uses megablast by default.' },
-              ].map(opt => (
+              {(plus ? [
+                { flag: '-evalue', desc: 'E-value threshold. BRIGX uses 1e-5.' },
+                { flag: '-word_size', desc: 'Word size for the initial match.' },
+                { flag: '-dust', desc: 'Low-complexity filtering. Use yes to enable it.' },
+                { flag: '-task', desc: 'Use blastn for more divergent sequences or megablast for close matches.' },
+              ] : [
+                { flag: '-e', desc: 'E-value threshold. BRIGX uses 1e-5.' },
+                { flag: '-F', desc: 'Low-complexity filtering. Use T to enable it.' },
+                { flag: '-W', desc: 'Word size for the initial match.' },
+                ...(translated ? [] : [{ flag: '-n', desc: 'Use T to enable MegaBLAST.' }]),
+              ]).map(opt => (
                 <div key={opt.flag} className="flex gap-3 p-2 rounded" style={{ background: 'var(--gx-surface)' }}>
                   <code className="font-bold whitespace-nowrap" style={{ color: 'var(--gx-accent)' }}>{opt.flag}</code>
                   <span style={{ color: 'var(--gx-text-muted)' }}>{opt.desc}</span>
                 </div>
               ))}
               <div className="mt-3 p-2 rounded text-xs" style={{ background: 'var(--gx-surface)', color: 'var(--gx-text-muted)' }}>
-                <strong>Do not use:</strong> o, d, p, i, m flags (managed by BRIGX automatically)
+                BRIGX manages the input and output files and format.
+                {plus && ` Other supported options include -max_hsps, -gapopen, -gapextend, -strand, -perc_identity, -reward and -penalty.`}
               </div>
             </div>
           </div>

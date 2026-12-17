@@ -137,3 +137,12 @@ describe('Profile Export/Import', () => {
     expect(() => importProfile('{"imageConfig":{"title":"Incomplete"}}')).toThrow('Invalid BRIGX profile file');
   });
 });
+
+it('preserves both engines’ options and rejects unknown engines', () => {
+  const params = { ...mockParams, blastEngine: 'plus' as const, blastPlusOptions: '-word_size 16' };
+  const json = exportSession('0.9.6', 'ref.fa', [], {}, params, mockImageConfig, [], mockPlot);
+  expect(importSession(json).params).toEqual(params);
+  const invalid = JSON.parse(json);
+  invalid.params.blastEngine = 'unknown';
+  expect(() => importSession(JSON.stringify(invalid))).toThrow();
+});

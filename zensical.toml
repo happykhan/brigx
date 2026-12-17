@@ -1,0 +1,53 @@
+[project]
+site_dir = "public/docs"
+site_name = "BRIGX Manual"
+site_description = "Learn to compare genomes in your browser, interpret rings and prepare a figure with BRIGX."
+site_url = "https://brigx.genomicx.org/docs/"
+extra_css = ["stylesheets/extra.css"]
+exclude_docs = """
+README.md
+feedback-browser-audit-2026-08-02.md
+thermonuclear-review-2026-08-02.md
+requirements.txt
+"""
+nav = [
+  {"BRIGX manual" = "index.md"},
+  {"First comparison" = "getting-started.md"},
+  {"Reading the rings" = "blast-and-interpretation.md"},
+  {"Worked examples" = [
+    {"Whole genomes" = "guides/whole-genome-comparison.md"},
+    {"Several reference records" = "guides/multi-fasta-reference.md"},
+    {"Graphs and read depth" = "guides/graphs-and-assemblies.md"},
+    {"Custom annotations" = "guides/custom-annotations.md"}
+  ]},
+  {"Reference" = [
+    {"File formats" = "reference/file-formats.md"},
+    {"Ring configuration" = "reference/ring-configuration.md"},
+    {"Image properties" = "reference/image-properties.md"},
+    {"Sessions and sharing" = "reference/sessions-and-sharing.md"}
+  ]},
+  {"Troubleshooting" = "troubleshooting.md"},
+  {"Open BRIGX ↗" = "https://brigx.genomicx.org/app"},
+  {"GitHub ↗" = "https://github.com/happykhan/brigx"}
+]
+
+[project.theme]
+variant = "modern"
+logo = "assets/brigx-mark.svg"
+favicon = "assets/brigx-mark.svg"
+font = false
+features = ["navigation.sections", "navigation.footer", "navigation.top", "content.code.copy", "search.highlight"]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"

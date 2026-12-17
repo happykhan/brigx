@@ -39,8 +39,9 @@ export function createAlignmentCacheKey(
     ring.id,
     ring.legendText,
     ring.files.map(fileIdentity),
-    ring.blastType ?? params.blastProgram ?? 'blastn',
-    params.alignerOptions?.trim() ?? '',
+    params.blastEngine === 'plus' ? 'blastn' : ring.blastType ?? params.blastProgram ?? 'blastn',
+    params.blastEngine ?? 'legacy',
+    (params.blastEngine === 'plus' ? params.blastPlusOptions : params.alignerOptions)?.trim() ?? '',
   ]);
 }
 
@@ -82,7 +83,7 @@ export class BRIGController {
     console.log('[Controller] Parser worker created');
   }
 
-  private initializeAlignmentWorker(worker: Worker, index: number): Promise<void> {
+  private initializeAlignmentWorker(worker: Worker, index: number, plus: boolean): Promise<void> {
     return new Promise((resolve, reject) => {
       const workerNumber = index + 1;
       const timeout = setTimeout(() => {
@@ -103,11 +104,11 @@ export class BRIGController {
         clearTimeout(timeout);
         reject(error);
       };
-      worker.postMessage({ type: 'init' });
+      worker.postMessage({ type: 'init', plus });
     });
   }
 
-  private async ensureAlignmentWorkers(): Promise<void> {
+  private async ensureAlignmentWorkers(plus: boolean): Promise<void> {
     if (this.alignmentWorkers.length > 0) return;
     console.log(`[Controller] Initializing ${ALIGNMENT_WORKER_COUNT} alignment workers...`);
     const workers = Array.from({ length: ALIGNMENT_WORKER_COUNT }, () => (
@@ -119,7 +120,7 @@ export class BRIGController {
     this.alignmentWorkers = workers;
     try {
       await Promise.all(workers.map((worker, index) => (
-        this.initializeAlignmentWorker(worker, index)
+        this.initializeAlignmentWorker(worker, index, plus)
       )));
     } catch (error) {
       this.resetAlignmentWorkers();
@@ -500,7 +501,7 @@ export class BRIGController {
       const needsAlignment = queryGenomes.some((_, index) => (
         !graphRingData.has(index) && !skippedRingIndices.has(index)
       ));
-      if (needsAlignment) await this.ensureAlignmentWorkers();
+      if (needsAlignment) await this.ensureAlignmentWorkers(params.blastEngine === 'plus');
       
       const alignmentResults: Array<{ result: AlignmentResult; rawOutput: string } | null> = new Array(queryGenomes.length).fill(null);
 
@@ -549,7 +550,7 @@ export class BRIGController {
                 query,
                 {
                   ...params,
-                  blastProgram: ring.blastType ?? params.blastProgram,
+                  blastProgram: params.blastEngine === 'plus' ? 'blastn' : ring.blastType ?? params.blastProgram,
                 },
               );
             } catch (error) {

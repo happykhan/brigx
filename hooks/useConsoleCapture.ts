@@ -42,6 +42,8 @@ const VISIBLE_FIELD_LABELS: Record<string, string> = {
   minAlignmentLength: 'Minimum alignment length',
   colorScheme: 'Colour scheme',
   forceAlignment: 'Force alignment',
+  blastEngine: 'BLAST engine',
+  blastPlusOptions: 'BLAST+ options',
   alignerOptions: 'Aligner options',
   legendText: 'Legend',
   files: 'Files',

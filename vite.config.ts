@@ -6,7 +6,22 @@ import { readFileSync } from 'fs'
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
 export default defineConfig({
-  plugins: [tailwindcss(), react()],
+  plugins: [
+    tailwindcss(),
+    react(),
+    {
+      name: 'manual-directory-index',
+      configureServer(server) {
+        // Serve Zensical's directory URLs before Vite's SPA fallback.
+        server.middlewares.use((request, _response, next) => {
+          if (request.url?.startsWith('/docs/')) {
+            request.url = request.url.replace(/\/(?=\?|$)/, '/index.html')
+          }
+          next()
+        })
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, '.'),

@@ -118,10 +118,18 @@ describe('Gist resolution', () => {
     expect(await fetchRemoteJson(gist)).toBe('{"result":true}');
     expect(fetch.mock.calls.map(call => call[0])).toEqual([`https://api.github.com/gists/${gistId}`, gistRaw]);
   });
-  it('resolves a pinned Gist revision', async () => {
+  it('uses the file hash returned by the pinned Gist revision endpoint', async () => {
+    const gistCommit = 'd'.repeat(40);
     const fetch = vi.fn().mockResolvedValueOnce(json(gistMetadata())).mockResolvedValueOnce(json({}));
-    vi.stubGlobal('fetch', fetch); await fetchRemoteJson(`${gist}/${revision}`);
-    expect(fetch.mock.calls[0][0]).toBe(`https://api.github.com/gists/${gistId}/${revision}`);
+    vi.stubGlobal('fetch', fetch); await fetchRemoteJson(`${gist}/${gistCommit}`);
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([`https://api.github.com/gists/${gistId}/${gistCommit}`, gistRaw]);
+  });
+  it('rejects an unversioned raw link for a pinned Gist', async () => {
+    const metadata = gistMetadata([{ filename, raw_url: gistRaw.replace(`${revision}/`, '') }]);
+    const fetch = vi.fn().mockResolvedValueOnce(json(metadata));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchRemoteJson(`${gist}/${revision}`)).rejects.toThrow('unsafe raw-file');
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
   it.each([
     [gistMetadata([]), 'No BRIGX'],
@@ -130,6 +138,7 @@ describe('Gist resolution', () => {
     [{ ...gistMetadata(), public: false }, 'Only public'],
     [gistMetadata([{ filename, raw_url: 'https://evil.test/file.json' }]), 'public GitHub'],
     [gistMetadata([{ filename, raw_url: gistRaw.replace(gistId, 'c'.repeat(32)) }]), 'unsafe raw-file'],
+    [gistMetadata([{ filename, raw_url: gistRaw.replace(filename, 'other.json') }]), 'unsafe raw-file'],
     [{ public: true, files: { one: { filename, content: '{}' } } }, 'no downloadable'],
   ])('rejects unavailable, ambiguous or unsafe Gist metadata', async (metadata, message) => {
     const fetch = vi.fn().mockResolvedValueOnce(json(metadata)); vi.stubGlobal('fetch', fetch);

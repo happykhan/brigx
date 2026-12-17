@@ -34,9 +34,12 @@ async function resolveMetadata(source: RemoteSessionSource, read: ReadRemoteJson
     const file = onlySession(files, file => typeof file.filename === 'string' ? file.filename : '');
     if (typeof file.raw_url !== 'string') throw new Error('The Gist file has no downloadable raw URL');
     const raw = recognizeRemoteSession(file.raw_url);
+    // The API request pins the Gist revision. The raw URL pins a separate file hash.
+    const parts = raw.url.pathname.split('/');
     if (raw.provider !== 'Gist' || raw.kind !== 'file'
-      || raw.url.pathname.split('/')[2].toLowerCase() !== source.id?.toLowerCase()
-      || (source.revision && raw.url.pathname.split('/')[4] !== source.revision)) {
+      || parts[2].toLowerCase() !== source.id?.toLowerCase()
+      || decodeURIComponent(parts[parts.length - 1]) !== file.filename
+      || (source.revision && parts.length !== 6)) {
       throw new Error('The Gist returned an unsafe raw-file URL');
     }
     // Always read the complete raw file; API content can be truncated or absent.

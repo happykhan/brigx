@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 const filename = 'shared.brigx-session.json';
 const revision = 'b'.repeat(40);
 const gistId = 'a'.repeat(32);
+const gistCommit = 'c'.repeat(40);
 const providers = [
   { name: 'GitHub', source: `https://github.com/brigx-fixtures/sessions/blob/main/${filename}`,
     file: `https://raw.githubusercontent.com/brigx-fixtures/sessions/main/${filename}` },
@@ -14,6 +15,9 @@ const providers = [
   { name: 'Gist page', source: `https://gist.github.com/brigx-fixtures/${gistId}`,
     file: `https://gist.githubusercontent.com/brigx-fixtures/${gistId}/raw/${revision}/${filename}`,
     api: `https://api.github.com/gists/${gistId}` },
+  { name: 'Pinned Gist page', source: `https://gist.github.com/brigx-fixtures/${gistId}/${gistCommit}`,
+    file: `https://gist.githubusercontent.com/brigx-fixtures/${gistId}/raw/${revision}/${filename}`,
+    api: `https://api.github.com/gists/${gistId}/${gistCommit}` },
   { name: 'Gist raw', source: `https://gist.githubusercontent.com/brigx-fixtures/${gistId}/raw/${revision}/${filename}`,
     file: `https://gist.githubusercontent.com/brigx-fixtures/${gistId}/raw/${revision}/${filename}` },
   { name: 'Zenodo record', source: 'https://zenodo.org/records/123',
@@ -47,7 +51,7 @@ for (const provider of providers) {
         await page.route('https://gitlab.com/api/v4/projects/*/repository/tags/*', requestRoute => requestRoute.fulfill({ status: 404 }));
       }
       if (provider.api) {
-        const metadata = provider.name.startsWith('Gist')
+        const metadata = provider.api.startsWith('https://api.github.com/')
           ? { public: true, files: { [filename]: { filename, raw_url: provider.file, truncated: true } } }
           : { id: 123, files: [{ key: filename, links: { self: provider.file } }] };
         await page.route(provider.api, requestRoute => requestRoute.fulfill({ json: metadata }));
@@ -97,6 +101,29 @@ for (const route of ['/preview', '/app']) {
     }
   });
 }
+
+test('viewer retries the unchanged URL after a temporary failure', async ({ page }) => {
+  const { source, file } = providers[0];
+  await page.route(file, route => route.fulfill({ path: 'public/examples/ecoli-comparison.brigx-session.json' }));
+  await page.route(file, route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto(`/viewer?url=${encodeURIComponent(source)}`);
+  await expect(page.getByRole('heading', { name: /HTTP 503/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Open in viewer' }).click();
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit session' })).toHaveAttribute('href', `/app?url=${encodeURIComponent(source)}`);
+});
+
+test('opening a local session after a failed URL clears the remote edit link', async ({ page }) => {
+  const { source, file } = providers[0];
+  await page.route(file, route => route.fulfill({ status: 404 }));
+  await page.goto(`/viewer?url=${encodeURIComponent(source)}`);
+  await expect(page.getByRole('heading', { name: /HTTP 404/ })).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles('public/examples/ecoli-comparison.brigx-session.json');
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page).toHaveURL(/\/viewer$/);
+  await expect(page.getByRole('link', { name: 'Edit session' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open BRIGX', exact: true })).toHaveAttribute('href', '/app');
+});
 
 test('a downloaded JSON with the wrong schema is rejected in preview and edit modes', async ({ page }) => {
   await page.route(providers[0].file, requestRoute => requestRoute.fulfill({ json: { not: 'a BRIGX session' } }));

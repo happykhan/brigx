@@ -34,6 +34,7 @@ export default function ViewerPage() {
   const [editableSession, setEditableSession] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState(sourceUrl ?? '');
+  const [retry, setRetry] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -52,13 +53,17 @@ export default function ViewerPage() {
         if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load the public session');
       });
     return () => { cancelled = true; };
-  }, [sourceUrl]);
+  }, [sourceUrl, retry]);
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       const payload = parseViewerPayload(await readFileText(file));
+      if (sourceUrl) {
+        setSearchParams({}, { replace: true });
+        setUrlInput('');
+      }
       setSnapshot(payload.snapshot);
       setEditableSession(payload.editableSession);
       setError(null);
@@ -118,7 +123,9 @@ export default function ViewerPage() {
           onSubmit={event => {
             event.preventDefault();
             const value = urlInput.trim();
-            if (value) setSearchParams({ url: value });
+            if (!value) return;
+            if (value === sourceUrl) setRetry(count => count + 1);
+            else setSearchParams({ url: value });
           }}
         >
           <label htmlFor="public-session-url">Public BRIGX session URL</label>

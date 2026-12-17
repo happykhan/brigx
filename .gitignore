@@ -49,3 +49,7 @@ tmp/
 .vscode/
 yarn-debug.log*
 yarn-error.log*
+
+# Generated Zensical site and cache
+/public/docs/
+/.cache/

@@ -16,8 +16,10 @@
         "url": "git+https://github.com/happykhan/BRIGx.git"
     },
     "scripts": {
+        "predev": "npm run docs:build",
         "dev": "vite",
-        "build": "tsc -b && vite build",
+        "docs:build": "python3 scripts/build-docs.py",
+        "build": "npm run docs:build && tsc -b && vite build",
         "start": "vite preview",
         "typecheck": "tsc --noEmit",
         "lint": "eslint .",

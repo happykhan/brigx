@@ -1,42 +1,53 @@
-# Whole-genome comparison
+# Compare three whole genomes
 
-This is the standard BRIGX workflow: one reference genome in the centre and one ring for each query genome or query group.
+Which of two *Escherichia coli* genomes covers more of the K-12 MG1655 reference? This exercise uses the sequence snapshots supplied with the original BRIG examples. It also shows how to give a colleague enough information to reproduce a figure.
 
-## Choose the reference
+## 1. Collect the three files
 
-Use a complete or well-characterised genome when possible. The reference defines every coordinate around the circle; changing it changes the visual and biological frame of the comparison.
+Download these FASTA files from the BRIGX repository. If your browser displays sequence text, use **Save link as** on the link. Keep the original filename and extension.
 
-FASTA, GenBank and GBFF references can all be used for sequence comparison. To display selected annotations, import them explicitly through **Custom Ring Overlay**.
+| Role | File | Record in this example |
+|---|---|---|
+| Reference | [E_coli_K12MG1655.fna](https://raw.githubusercontent.com/happykhan/brigx/e0f2c138e7603f8edec11fea04ec54c0a93a956f/examples/E_coli_K12MG1655.fna) | NC_000913.2 |
+| Inner comparison | [E_coli_HS.fna](https://raw.githubusercontent.com/happykhan/brigx/e0f2c138e7603f8edec11fea04ec54c0a93a956f/examples/E_coli_HS.fna) | NC_009800.1 |
+| Outer comparison | [E_coli_UTI89.fna](https://raw.githubusercontent.com/happykhan/brigx/e0f2c138e7603f8edec11fea04ec54c0a93a956f/examples/E_coli_UTI89.fna) | NC_007946.1 |
 
-## Configure the rings
+These are historical versions. A newer accession version may give a different length, feature position or result. For your own work retain the exact FASTA files you used.
 
-For each comparison group:
+## 2. Configure the rings
 
-1. Select **Add New Ring**.
-2. Enter the legend text.
-3. Choose a colour.
-4. Set lower and upper identity thresholds.
-5. Add one or more genome files.
+1. Start a fresh [BRIGX workspace](https://brigx.genomicx.org/app) and load **K12MG1655** as the reference. Check for **4,639.7 kb** in Statistics.
+2. Add a ring named **HS**, set its colour to `#e74c3c` and use **+ Add Files** to select the HS file.
+3. Add a separate **UTI89** ring in `#3498db`. Drag the dotted handle beside a ring name if you need to change the order.
+4. Use the same colour scale for both rings. Set **Lower Threshold** to 70 and **Upper Threshold** to 90.
+5. Use legacy **blastn**, blank **BLAST Options**, 70% minimum identity and 1,000 bp minimum alignment length. Select **Run Alignments**.
 
-Rings are drawn from the inside out in the order shown. Use the up and down controls to reorder them.
+!!! tip "Why separate rings?"
+    Adding both files to one card gives a single combined query. A coloured segment would tell you that something in the combined query matched. You could no longer tell which strain supplied that match from the ring colour.
 
-### One file or several?
+## 3. Compare the two results
 
-Use one file per ring when each genome needs its own visible comparison. Add several files to a single ring when they form one logical group and can share the same colour and legend entry.
+[![K-12 reference with an inner red HS ring and an outer blue UTI89 ring](../assets/screens/ecoli.png)](../assets/screens/ecoli.png)
 
-## Review the plot
+*Figure 4. This is the output from the three files above. The two narrow inner tracks show GC content and GC skew. Each break in a comparison ring is positioned on the K-12 coordinate scale.*
 
-After the alignment finishes:
+| Ring | Coverage of K-12 | Average identity |
+|---|---:|---:|
+| HS | 90.5% | 99.0% |
+| UTI89 | 84.9% | 97.3% |
 
-- confirm that the reference length is plausible;
-- check that every expected ring appears in the legend;
-- review query coverage in **Statistics**;
-- move over unexpected gaps or low-identity segments;
-- compare the plot against known assembly quality or biology.
+HS covers **5.6 percentage points more** of this reference under these settings. Both average identities exceed the upper colour threshold. Use the values in Statistics to distinguish them when both rings look saturated.
 
-## Prepare a figure
+Pick an interval where one ring is blank and the other is coloured. Zoom in, read the reference coordinates and use **Download** beside each result to check the matching rows. See [Reading the rings](../blast-and-interpretation.md) for the columns to compare.
 
-Use **Image Properties** to adjust ring width, spacing and font sizes. Keep labels legible at the final publication size. Export SVG for further editing in vector graphics software.
+## 4. Change the question
 
-!!! tip "Build up complexity"
-    Save a session after the first successful ring, then add the remaining genomes. This makes it easier to distinguish a data problem from a display problem.
+Save the session first. In a new tab, load UTI89 as the reference and K-12 as the query. You can now see stretches of UTI89 for which K-12 has no match. The circumference and coverage denominator have changed. Do not copy coordinates from the previous figure.
+
+## 5. Write a caption
+
+A useful caption tells the reader what the colours, gaps and thresholds mean. For the first run you could write:
+
+> Comparison of *E. coli* HS (red) and UTI89 (blue) against K-12 MG1655 (NC_000913.2) in BRIGX 0.9.6 using BLAST Legacy 2.2.26 blastn. The scale follows K-12. Colour intensity increases from white at 70% identity to full colour at 90%. Coverage statistics use matches of at least 1,000 bp and 70% identity.
+
+Check the final version, settings and ring order against your saved session before reusing the caption.

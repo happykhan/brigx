@@ -33,3 +33,9 @@ A blank region may indicate:
 
 !!! tip "Check before interpreting"
     Lower the identity or length threshold, inspect assembly coverage, and compare more than one query before describing a region as absent.
+
+## Choosing a BLAST engine
+
+In **Parameters → BLAST Engine**, select **BLAST Legacy 2.2.26** (the default for new and older sessions) or **BLAST+ 2.17.0 (BioWasm)**. Both run locally. The first BLAST+ run loads about 12 MB of WebAssembly.
+
+BLAST+ uses nucleotide references and queries with the megablast task by default. To use traditional blastn scoring, enter `-task blastn` in **BLAST Options**. The help button lists supported flags. Each engine keeps its own options, so switching back restores your previous settings. Run alignments again after switching engines.

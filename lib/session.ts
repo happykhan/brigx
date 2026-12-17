@@ -180,6 +180,8 @@ function isPipelineParams(value: unknown): value is PipelineParams {
     && isFiniteNumber(value.minAlignmentLength)
     && typeof value.colorScheme === 'string'
     && typeof value.forceAlignment === 'boolean'
+    && (value.blastEngine === undefined || value.blastEngine === 'legacy' || value.blastEngine === 'plus')
+    && (value.blastPlusOptions === undefined || typeof value.blastPlusOptions === 'string')
     && (value.alignerOptions === undefined || typeof value.alignerOptions === 'string')
     && (value.spacerSize === undefined || isFiniteNumber(value.spacerSize))
     && (value.blastProgram === undefined || value.blastProgram === 'blastn' || value.blastProgram === 'blastx')

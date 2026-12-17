@@ -65,7 +65,7 @@ export default function AboutPage() {
                   </thead>
                   <tbody>
                     <tr>
-                      <td className="p-2 border" style={{ borderColor: 'var(--gx-border)' }}><ExternalLink href="https://blast.ncbi.nlm.nih.gov/Blast.cgi">NCBI BLAST Legacy</ExternalLink></td>
+                      <td className="p-2 border" style={{ borderColor: 'var(--gx-border)' }}><ExternalLink href="https://blast.ncbi.nlm.nih.gov/Blast.cgi">NCBI BLAST Legacy and BLAST+</ExternalLink></td>
                       <td className="p-2 border" style={{ borderColor: 'var(--gx-border)' }}>Sequence alignment</td>
                       <td className="p-2 border" style={{ borderColor: 'var(--gx-border)' }}><ExternalLink href="https://blast.ncbi.nlm.nih.gov/doc/blast-help/developerinfo.html">US public domain</ExternalLink></td>
                     </tr>

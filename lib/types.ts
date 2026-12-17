@@ -171,6 +171,8 @@ export interface PipelineParams {
   minAlignmentLength: number;
   colorScheme: string;
   forceAlignment: boolean;
+  blastEngine?: 'legacy' | 'plus';
+  blastPlusOptions?: string;
   alignerOptions?: string;
   spacerSize?: number; // Spacer between sequences in multi-FASTA reference (default: 0)
   blastProgram?: 'blastn' | 'blastx'; // BLAST program (default: blastn)

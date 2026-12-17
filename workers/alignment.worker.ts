@@ -1,5 +1,6 @@
-// Alignment Worker - Runs BLAST (formatdb + blastall) alignments
+// Alignment Worker - Runs legacy BLAST or BioWasm BLAST+
 import type { AlignmentResult, AlignmentHit, PipelineParams } from '../lib/types';
+import { blastPlusArgs } from '../lib/blastPlus';
 import { verifySha256 } from '../lib/assetIntegrity';
 
 interface EmscriptenFileSystem {
@@ -16,7 +17,8 @@ interface BlastModule {
 }
 
 interface BlastModuleOptions {
-  wasmBinary: ArrayBuffer;
+  wasmBinary?: ArrayBuffer;
+  instantiateWasm?(imports: WebAssembly.Imports, ready: (instance: WebAssembly.Instance) => void): void;
   print(text: string): void;
   printErr(text: string): void;
   noInitialRun: boolean;
@@ -25,6 +27,10 @@ interface BlastModuleOptions {
 type BlastModuleFactory = (options: BlastModuleOptions) => Promise<BlastModule> | BlastModule;
 
 const BLAST_ASSET_HASHES = {
+  blastn: {
+    js: 'a6558918da96d626bd977e29a376bbfa06373f806c37a9d7af96abae56b57c6c',
+    wasm: '7f96ba429479003949f08bb6162b0e8dc83443c5e41b5ff2ab278012c7b655fe',
+  },
   blastall: {
     js: '92aabbcbe79d948613965331816f1d8643ab9cdf08357d36f22f112464c1bdb2',
     wasm: 'f7f4e1b6ee56625f2f42ef9d278c5f270a7ade09aef11753c3e248c007d2c139',
@@ -228,14 +234,53 @@ function parseBlast6Output(output: string, queryName: string, refLength: number)
   };
 }
 
+let blastnModule: { factory: BlastModuleFactory; compiled: WebAssembly.Module } | undefined;
+
+async function runBlastPlus(reference: string, query: string, options = '') {
+  const args = blastPlusArgs(options);
+  if (!blastnModule) {
+    const { factory, wasmBinary } = await loadModuleFactory('blastn');
+    blastnModule = { factory, compiled: await WebAssembly.compile(wasmBinary) };
+  }
+
+  const { factory, compiled } = blastnModule;
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  // BioWasm uses instantiateWasm instead of the legacy wasmBinary option.
+  const instance = await factory({
+    instantiateWasm: (imports, ready) => ready(new WebAssembly.Instance(compiled, imports)),
+    print: line => stdout.push(line),
+    printErr: line => stderr.push(line),
+    noInitialRun: true,
+  });
+  // Each ring compares one query with a single (possibly concatenated) subject.
+  instance.FS.writeFile('/ref.fa', `>${reference}\n`);
+  instance.FS.writeFile('/query.fa', `>${query}\n`);
+  const status = instance.callMain(args);
+  if (status) throw new Error(`BLAST+ blastn failed: ${stderr.join('\n') || status}`);
+  return stdout.join('\n');
+}
+
 async function alignGenomes(
   referenceName: string,
   referenceSeq: string,
   queryName: string,
   querySeq: string,
-  params: Partial<Pick<PipelineParams, 'blastProgram' | 'alignerOptions'>> = {}
+  params: PipelineParams
 ): Promise<{ alignmentResult: AlignmentResult; rawOutput: string }> {
   console.log(`[Alignment Worker] alignGenomes: ${queryName} (${querySeq.length}bp query, ${referenceSeq.length}bp ref)`);
+  if (params.blastEngine === 'plus') {
+    const rawOutput = await runBlastPlus(
+      `${referenceName.replace(/\s+/g, '_')}\n${referenceSeq}`,
+      `${queryName.replace(/\s+/g, '_')}\n${querySeq}`,
+      params.blastPlusOptions,
+    );
+    const alignmentResult = parseBlast6Output(rawOutput, queryName, referenceSeq.length);
+    alignmentResult.queryLength = querySeq.length;
+    alignmentResult.metadata.alignerVersion = 'BLAST+ 2.17.0';
+    alignmentResult.metadata.parameters = params;
+    return { alignmentResult, rawOutput };
+  }
   await initializeBlast();
 
   const refUpper = referenceSeq.toUpperCase();
@@ -289,7 +334,7 @@ async function alignGenomes(
 }
 
 type AlignmentWorkerRequest =
-  | { type: 'init' }
+  | { type: 'init'; plus: boolean }
   | {
       type: 'align';
       referenceName: string;
@@ -306,7 +351,7 @@ self.onmessage = async (event: MessageEvent<AlignmentWorkerRequest>) => {
 
   try {
     if (request.type === 'init') {
-      await initializeBlast();
+      if (!request.plus) await initializeBlast();
       self.postMessage({ type: 'initialized' });
     } else {
       console.log(`[Alignment Worker] Starting alignment: ${request.queryName}`);

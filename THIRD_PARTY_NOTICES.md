@@ -21,6 +21,15 @@ The JavaScript and WebAssembly files are served from the BRIGX origin and verifi
 | `formatdb.js` | `3ed2b214d7c540b5c85babd88932f8193d1dfffb03fa1da013da3a7ea98a41a7` |
 | `formatdb.wasm` | `ab867d4eabccde92b4a1e2452d5156d2838f4e7051828104f50cf7a4dbc0df63` |
 
+### NCBI BLAST+ 2.17.0
+
+The [BioWasm build](https://github.com/biowasm/biowasm/tree/main/tools/blast) of [NCBI BLAST+](https://blast.ncbi.nlm.nih.gov/doc/blast-help/developerinfo.html) runs locally. Files under `public/wasm/blast/` come from `https://biowasm.com/cdn/v3/blast/2.17.0/` with the filenames below. Each JavaScript file has an appended ES module export (`export default Module;`). BRIGX verifies the bundled files before use.
+
+| File | SHA-256 |
+|---|---|
+| `blastn.js` | `a6558918da96d626bd977e29a376bbfa06373f806c37a9d7af96abae56b57c6c` |
+| `blastn.wasm` | `7f96ba429479003949f08bb6162b0e8dc83443c5e41b5ff2ab278012c7b655fe` |
+
 ### Emscripten runtime
 
 The BLAST JavaScript/WebAssembly output includes Emscripten runtime code. Emscripten is distributed under the MIT and University of Illinois/NCSA licences. See https://emscripten.org/docs/introducing_emscripten/emscripten_license.html.

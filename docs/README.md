@@ -1,21 +1,14 @@
 # Editing the BRIGX manual
 
-The manual is ordinary Markdown in this directory and is built with Material for MkDocs.
-
-From the repository root:
+The [user manual](https://brigx.genomicx.org/docs/) is built with [Zensical](https://zensical.org/docs/get-started/). Use Python 3.11 or later with venv and pip, alongside the project's Node version. From the repository root run
 
 ```bash
-python3 -m venv .venv-docs
-.venv-docs/bin/pip install -r docs/requirements.txt
-.venv-docs/bin/mkdocs serve
+npm run docs:build
+.venv-docs/bin/zensical serve
 ```
 
-Open <http://127.0.0.1:8000>. The browser refreshes when a Markdown file or `mkdocs.yml` changes.
+The first command creates a local environment in `.venv-docs` and runs a clean, strict build. The second provides live editing at the address printed in your terminal. Stop the server before running a combined development or production build. Both `npm run dev` and `npm run build` run the documentation build. This rebuilds the manual, moves Zensical's inline initialisers into same-origin JavaScript files to satisfy the production content security policy and includes the manual in the app. Use `npm run start` and visit `/docs/` to check the combined site.
 
-Before committing documentation changes, run:
+Add pages to `zensical.toml`. Keep the two historical review reports and these editing notes excluded from the public site. Edit the Markdown and original images in `docs/`. Generated files under `public/docs/` are ignored.
 
-```bash
-.venv-docs/bin/mkdocs build --strict
-```
-
-Navigation and theme settings live in `mkdocs.yml`. Add new pages to its `nav` section so they appear in the manual.
+The tutorial files are synthetic. Keep the six standalone files in `docs/tutorial/` and the contents of `practice.zip` identical. Run the first comparison in Chromium after updating the examples. Update screenshots from the web app using the exact inputs described in each lesson. Use only synthetic or public material and wait for notifications to clear.

@@ -2,7 +2,7 @@
 
 A browser-based circular genome comparison tool — the successor to [BRIG](https://pmc.ncbi.nlm.nih.gov/articles/PMC3163573/) (BLAST Ring Image Generator), rebuilt for the modern web.
 
-Live at [brigx.genomicx.org](https://brigx.genomicx.org). 
+[Open BRIGX](https://brigx.genomicx.org) · [User manual](https://brigx.genomicx.org/docs/) · [First comparison](docs/getting-started.md) · [Practice files](docs/tutorial/practice.zip)
 
 ## Features
 
@@ -18,12 +18,12 @@ Live at [brigx.genomicx.org](https://brigx.genomicx.org).
 
 ## Quick start
 
-BRIGX requires Node.js 24 LTS for development and release builds.
+Use Node.js 24 LTS and Python 3.11+ with venv and pip. The production build includes the [Zensical manual](docs/README.md).
 
 ```bash
-npm install
-npm run dev      # http://localhost:3000
-npm test         # 157 tests (Vitest)
+npm ci
+npm run dev         # http://localhost:5173
+npm test            # Vitest
 npm run build    # Production build
 npm run verify   # Full release verification, including Chromium workflows
 ```

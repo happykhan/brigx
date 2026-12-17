@@ -107,8 +107,8 @@ export default function ParameterControls({
           disabled={disabled}
           className="input-field w-full disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <option value="legacy">BLAST Legacy 2.2.26</option>
           <option value="plus">BLAST+ 2.17.0 (BioWasm)</option>
+          <option value="legacy">BLAST Legacy 2.2.26</option>
         </select>
       </div>
 

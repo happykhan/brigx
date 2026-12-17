@@ -398,7 +398,7 @@ test.describe('BRIGX e2e — circular genome plot', () => {
     await expect(page.getByRole('heading', { name: 'Attribution and trademarks' })).toHaveCount(0)
   })
 
-  test('runs an alignment with the bundled integrity-checked BLAST assets', async ({ page }) => {
+  test('runs an alignment with the bundled integrity-checked Legacy BLAST assets', async ({ page }) => {
     const productionHeaders = await fs.readFile(path.join(process.cwd(), 'public/_headers'), 'utf8')
     const contentSecurityPolicy = productionHeaders.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1]
     if (!contentSecurityPolicy) throw new Error('Production Content-Security-Policy header is missing')
@@ -429,6 +429,7 @@ test.describe('BRIGX e2e — circular genome plot', () => {
     await page.getByRole('button', { name: 'Add New Ring' }).click()
     await page.locator('input[type="file"][multiple]').setInputFiles(QUERY)
 
+    await page.getByLabel('BLAST Engine').selectOption('legacy')
     const assetNames = ['formatdb.js', 'formatdb.wasm', 'blastall.js', 'blastall.wasm']
     const requestedAssets: string[] = []
     page.on('request', request => {
@@ -487,6 +488,7 @@ test.describe('BRIGX e2e — circular genome plot', () => {
     })
     await page.route(formatdbPattern, failFormatdb)
     await page.goto('/app')
+    await page.getByLabel('BLAST Engine').selectOption('legacy')
 
     await page.getByLabel('Reference genome file').setInputFiles(REFERENCE)
     await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible({ timeout: 30_000 })
@@ -724,11 +726,32 @@ test.describe('BRIGX e2e — circular genome plot', () => {
   })
 })
 
+test('new sessions save BLAST+ and older sessions retain Legacy', async ({ page }) => {
+  await page.goto('/app')
+  const engine = page.getByLabel('BLAST Engine')
+  const load = page.getByLabel('Load session')
+  await expect(engine).toHaveValue('plus')
+  await page.getByLabel('Reference genome file').setInputFiles(REFERENCE)
+  await expect(page.getByRole('heading', { name: 'Statistics' })).toBeVisible()
+
+  const saved = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save session' }).click()
+  const file = await (await saved).path()
+  const session = JSON.parse(await fs.readFile(file, 'utf8'))
+  expect(session.params.blastEngine).toBe('plus')
+
+  await load.setInputFiles(EXAMPLE_SESSION)
+  await expect(engine).toHaveValue('legacy')
+  await load.setInputFiles(file)
+  await expect(engine).toHaveValue('plus')
+})
+
 test('switches BLAST engines and downloads a BLAST+ match', async ({ page }) => {
   await page.goto('/app')
   const engine = page.getByLabel('BLAST Engine')
   const options = page.getByLabel('BLAST Options', { exact: true })
-  await expect(engine).toHaveValue('legacy')
+  await expect(engine).toHaveValue('plus')
+  await engine.selectOption('legacy')
   await options.fill('-W 11')
   await engine.selectOption('plus')
   await expect(options).toHaveValue('')

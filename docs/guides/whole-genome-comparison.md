@@ -20,7 +20,7 @@ These are historical versions. A newer accession version may give a different le
 2. Add a ring named **HS**, set its colour to `#e74c3c` and use **+ Add Files** to select the HS file.
 3. Add a separate **UTI89** ring in `#3498db`. Drag the dotted handle beside a ring name if you need to change the order.
 4. Use the same colour scale for both rings. Set **Lower Threshold** to 70 and **Upper Threshold** to 90.
-5. Use legacy **blastn**, blank **BLAST Options**, 70% minimum identity and 1,000 bp minimum alignment length. Select **Run Alignments**.
+5. To reproduce the original results below, change **BLAST Engine** to **BLAST Legacy 2.2.26**. Use **blastn**, blank **BLAST Options**, 70% minimum identity and 1,000 bp minimum alignment length. Select **Run Alignments**.
 
 !!! tip "Why separate rings?"
     Adding both files to one card gives a single combined query. A coloured segment would tell you that something in the combined query matched. You could no longer tell which strain supplied that match from the ring colour.

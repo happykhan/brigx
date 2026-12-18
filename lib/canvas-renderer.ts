@@ -4,7 +4,7 @@ import type { CircularPlotData, Annotation } from './types';
 import type { LegendBounds, PlotTooltip, RenderConfig } from './rendering/types';
 import {
   buildPlotScene,
-  type AlignmentArcScene,
+  type ArcScene,
   type ContigArcScene,
   type GraphArcScene,
   type MetricRingScene,
@@ -12,9 +12,9 @@ import {
 } from './plotScene';
 import { drawCanvasAnnotations } from './rendering/canvasAnnotations';
 import { drawAnnularArc, drawCircle } from './rendering/canvasPrimitives';
+import { drawArcSeries } from './rendering/arcSeries';
 import { drawCanvasLegend } from './rendering/canvasLegends';
 import { buildGCLegendScene, buildRingLegendScene } from './rendering/legendLayout';
-
 import { buildHitLookup, findHitRegion, type HitRegion } from './rendering/hitLookup';
 
 export class CanvasPlotRenderer {
@@ -228,7 +228,7 @@ export class CanvasPlotRenderer {
       if (layout.type === 'graph') {
         this.drawGraphRing(ctx, cx, cy, layout, track.graphArcs);
       } else {
-        this.drawQueryRing(ctx, cx, cy, track.alignmentArcs);
+        this.drawTrack(ctx, cx, cy, track.alignmentArcs);
       }
 
       if (annotations.length > 0) {
@@ -272,32 +272,18 @@ export class CanvasPlotRenderer {
     drawCircle(ctx, cx, cy, scene.layout.radius + scene.layout.width, '#ccc', 1);
     drawCircle(ctx, cx, cy, scene.baseRadius, '#999', 1, [3, 3]);
 
-    for (const arc of scene.arcs) {
-      drawAnnularArc(
-        ctx,
-        cx,
-        cy,
-        arc.innerRadius,
-        arc.outerRadius,
-        arc.startAngle,
-        arc.endAngle,
-        arc.fill,
-        arc.opacity,
-      );
-      if (this.collectingRegions) this.hitRegions.push(arc);
-    }
+    this.drawTrack(ctx, cx, cy, scene.arcs);
   }
 
-  // ------- Query (BLAST alignment) Ring -------
-
-  private drawQueryRing(
+  private drawTrack(
     ctx: CanvasRenderingContext2D,
     cx: number, cy: number,
-    arcs: readonly AlignmentArcScene[],
+    arcs: readonly ArcScene[],
   ): void {
-    for (const arc of arcs) {
-      drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.fill);
-      if (this.collectingRegions) this.hitRegions.push(arc);
+    drawArcSeries(ctx, cx, cy, arcs);
+    // Panning can reveal arcs that were offscreen during the initial paint.
+    if (this.collectingRegions) {
+      for (const arc of arcs) this.hitRegions.push(arc);
     }
   }
 
@@ -313,10 +299,7 @@ export class CanvasPlotRenderer {
     drawCircle(ctx, cx, cy, layout.radius, '#ccc', 0.5);
     drawCircle(ctx, cx, cy, layout.radius + layout.width, '#ccc', 0.5);
 
-    for (const arc of arcs) {
-      drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.fill, arc.opacity);
-      if (this.collectingRegions) this.hitRegions.push(arc);
-    }
+    this.drawTrack(ctx, cx, cy, arcs);
   }
 
   // ------- Contig Boundaries -------

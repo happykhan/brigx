@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - master
@@ -9,6 +10,9 @@ on:
       - master
     paths-ignore:
       - '*.md'
+
+permissions:
+  contents: read
 
 jobs:
   test:

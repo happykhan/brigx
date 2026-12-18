@@ -1,10 +1,23 @@
 # Changelog
 
-All notable changes to BRIGx will be documented in this file.
+BRIGX follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Release Please updates this file from conventional commits.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.10.0](https://github.com/happykhan/brigx/releases/tag/v0.10.0) (2026-12-18)
 
-## [Unreleased]
+### Added
+- Public session links for GitLab.com, GitHub Gists and Zenodo, alongside GitHub.
+- Compact session JSON, optional local gzip saves and keyboard navigation for plots.
+- Hover details for uncovered intervals, an illustrated user manual and a practice dataset.
+- Browser performance benchmarks and regression tests for rendering and session compatibility.
+
+### Changed
+- New comparisons default to BLAST+ 2.17.0 (megablast). Saved sessions retain their engine, with Legacy 2.2.26 used for sessions predating the selector.
+- Faster panning, zooming and hover lookups, a smaller homepage example and stronger validation of imported plots.
+
+### Fixed
+- Long arcs and font fallbacks in SVG exports.
+
+## Earlier changes through 0.9.6
 
 ### Added
 - Bakta `.gbff` and GFF3 feature import support.
@@ -17,7 +30,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Regression coverage for GFF3, file access, editable SVG output, and annotation editing/paste/deletion.
 
 ### Changed
-- New comparisons default to BLAST+ 2.17.0 (megablast). Saved sessions retain their engine, with Legacy 2.2.26 used for sessions predating the selector.
 - Replaced the temporary editor preview action with a top-level read-only **Viewer** at `/viewer` for public URLs and local result/session files, including the result statistics and saved BLAST-output downloads.
 - Settings and output panels now remain usable together on laptop screens.
 - Annotation editing now preserves manual edits and spreadsheet paste, with reliable row deletion and reset.

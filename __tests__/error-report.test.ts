@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildErrorReportText } from '@/lib/errorReport';
+import { BUILD_DESCRIPTION } from '@/lib/version';
 
 describe('buildErrorReportText', () => {
   it('includes the visible error and diagnostic tail', () => {
@@ -9,6 +10,7 @@ describe('buildErrorReportText', () => {
     ]);
 
     expect(text).toContain('BRIGX error\n\nFailed to load BLAST module');
+    expect(text).toContain(BUILD_DESCRIPTION);
     expect(text).toContain('Diagnostic log (last 2 messages)');
     expect(text).toContain('[ERROR] [Page] Alignment error');
   });

@@ -35,7 +35,7 @@ A TSV file uses **Colour, Decoration** in its last two columns. Pasting uses **S
 
 ## The saved JSON will not open
 
-A `brig-data-…json` file contains raw plot data. Return to the original tab and choose **Save session**. If Viewer reports an older session with no embedded result, use **Load session** in the web app, reattach the original inputs and run again. For a public URL, check that it names a public GitHub file and opens when signed out.
+A `brig-data-…json` file contains raw plot data. Return to the original tab and choose **Save session**. If Viewer reports an older session with no embedded result, use **Load session** in the web app, reattach the original inputs and run again. For a public URL, check that it uses a [supported provider](reference/sessions-and-sharing.md) and opens when signed out.
 
 ## My exported figure is cropped
 

@@ -33,13 +33,24 @@ If you have an older session with no result, use this same procedure. If all you
 
 For a private handover, transfer the session through a channel appropriate for your data. The recipient can open the local file directly in Viewer. A result can expose file names, reference identifiers, feature labels, interval coordinates, coverage and tabular alignment output. Review these before distributing it.
 
-For a session that is already public on GitHub:
+For a session that is already public:
 
-1. Open the JSON file on GitHub and copy its file URL. Use the file page, rather than a repository or folder address.
-2. In **Viewer**, paste it into **Public GitHub file URL** and submit the form.
+1. Copy a supported URL from the table below.
+2. In **Viewer**, paste it into **Public BRIGX session URL** and submit the form.
 3. Check the title and ring names. Copy the resulting Viewer address to share that view. A link pinned to a commit retains the same file version.
 4. For an editable public session, **Edit session** opens the workspace. The original files are still required to rerun it.
 
 [Try a public example in Viewer](https://brigx.genomicx.org/viewer?url=https%3A%2F%2Fgithub.com%2Fhappykhan%2Fbrigx%2Fblob%2Fe0f2c138e7603f8edec11fea04ec54c0a93a956f%2Fpublic%2Fexamples%2Fecoli-comparison.brigx-session.json). This downloads the repository example, around 13 MB. Its rings differ from the smaller practice exercise.
 
-Public URLs are fetched over the network. Private GitHub authentication is not forwarded. To avoid publishing a file, use the local file chooser.
+| Provider | Accepted links |
+| --- | --- |
+| GitHub | Repository `/blob/` links and `raw.githubusercontent.com` file links |
+| GitLab.com | Repository `/-/blob/` and `/-/raw/` links, including nested groups and branch names containing slashes. Pin the commit if a branch and tag share a name but point to different commits. |
+| GitHub Gists | Public Gist pages (optionally pinned to a revision) and `gist.githubusercontent.com` raw-file links |
+| Zenodo | Exact version `/records/<id>` links and `/records/<id>/files/<filename>` links (optionally `?download=1`) |
+
+A Gist page or Zenodo record must contain exactly one file ending in `.brigx-session.json` or `.brigx-result.json`. Otherwise, copy the specific Gist raw URL or Zenodo file URL. Use a version-specific Zenodo record to avoid redirects.
+
+`/preview?url=…` is an alias of `/viewer?url=…`; `/app?url=…` opens an editable session. Result-only files are read-only. **Edit session** keeps the original public URL.
+
+BRIGX fetches public URLs over HTTPS without credentials. Redirects, tokens, custom ports and private resources are unsupported. The download and any metadata requests share a 20-second deadline. Each response is limited to 25 MB. To avoid publishing a file, use the local file chooser.

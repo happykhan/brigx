@@ -7,6 +7,20 @@ import { build } from 'vite'
 const engine = process.argv[2] ?? 'chromium'
 const fixture = readFileSync(process.argv[3] ?? 'public/examples/ecoli-comparison.brigx-session.json', 'utf8')
 const bundle = await build({
+  // Reference implementation: paint every arc independently, as in v0.11.0.
+  plugins: process.env.BRIGX_REFERENCE_PAINT === '1' ? [{
+    name: 'reference-painter',
+    load(id) {
+      if (id.endsWith('/rendering/arcSeries.ts')) return `
+        import { drawAnnularArc } from './canvasPrimitives'
+        export function drawArcSeries(ctx, cx, cy, arcs) {
+          for (const arc of arcs) {
+            drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius,
+              arc.startAngle, arc.endAngle, arc.fill, arc.opacity)
+          }
+        }`
+    },
+  }] : [],
   configFile: false, logLevel: 'silent',
   build: { write: false, lib: { entry: 'lib/canvas-renderer.ts', name: 'viewer', formats: ['iife'] } },
 })
@@ -35,7 +49,7 @@ try {
     window.load()
   }, fixture)
   const start = await heap()
-  const { metrics, pixels } = await page.evaluate(async () => {
+  const { metrics, pixels, tooltips } = await page.evaluate(async () => {
     const canvas = document.querySelector('canvas')
     const pixels = [canvas.toDataURL()]
     async function measure(count, task) {
@@ -52,6 +66,8 @@ try {
     const load = await measure(11, window.load)
     const redraw = await measure(31, i => window.renderer.redraw(1.2, i, -i))
     pixels.push(canvas.toDataURL())
+    const zoomed = await measure(31, i => window.renderer.redraw(4, 800 + i, -550 + i))
+    pixels.push(canvas.toDataURL())
     window.renderer.moveLegend('gc', 25, 80, 1)
     window.renderer.redraw(1, 0, 0)
     pixels.push(canvas.toDataURL())
@@ -61,12 +77,18 @@ try {
     const hover100 = await measure(31, i => {
       for (let j = 0; j < 100; j++) window.renderer.hitTest(j * 10, i * 29, 1, 0, 0)
     })
-    return { metrics: { load, redraw, hover100 }, pixels }
+    const tooltips = []
+    for (let i = 0; i < 4096; i++) {
+      const r = i % 500
+      tooltips.push(window.renderer.hitTest(500 + r * Math.cos(i), 500 + r * Math.sin(i), 1, 0, 0))
+    }
+    return { metrics: { load, redraw, zoomed, hover100 }, pixels, tooltips }
   })
   const end = await heap()
   console.log(JSON.stringify({
     engine, version: browser.version(), milliseconds: metrics, heapBytes: { start, end },
     pngHashes: pixels.map(png => createHash('sha256').update(png).digest('hex')),
+    tooltipHash: createHash('sha256').update(JSON.stringify(tooltips)).digest('hex'),
   }, null, 2))
   if (cdp && end > start * 1.05) throw Error('Retained JS heap grew by more than 5%')
 } finally {

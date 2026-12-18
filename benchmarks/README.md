@@ -7,6 +7,8 @@ Run from the repository root after `npm ci` and `npx playwright install chromium
 ```bash
 npm run bench:viewer
 npm run bench:viewer -- firefox
+node benchmarks/compare-viewer.mjs chromium
+node benchmarks/compare-viewer.mjs firefox
 npm run build
 npm run bench:viewer -- chromium out/examples/landing.json
 ```
@@ -16,6 +18,11 @@ It measures synchronous JSON parsing plus initial drawing, redraw calls, and bat
 pointer lookups. It discards three warm-ups per operation. These durations exclude network,
 React, frame scheduling and GPU presentation. Compare hashes only on the same browser build,
 OS and fonts. The benchmark checks that resetting the view restores the initial canvas.
+
+`compare-viewer.mjs` builds the same renderer twice: once using the independent per-arc
+painting loop from v0.11.0 and once using the current track painter. It fails if PNG hashes
+differ at the initial view, 1.2× pan, 4× pan or moved legend, or if any of 4,096 tooltip
+responses differ. The `redraw` and `zoomed` timings cover 1.2× and 4× respectively.
 
 Chromium also collects garbage before and after 14 replacements and fails above 5% retained
 JS heap growth. The harness keeps its input string for replay. These numbers include that

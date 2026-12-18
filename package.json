@@ -1,7 +1,7 @@
 {
     "name": "brig-web",
     "productName": "BRIGX",
-    "version": "0.9.6",
+    "version": "0.10.0",
     "description": "Free circular genome comparison in your browser",
     "private": true,
     "type": "module",
@@ -16,6 +16,7 @@
         "url": "git+https://github.com/happykhan/BRIGx.git"
     },
     "scripts": {
+        "bench:viewer": "node benchmarks/viewer.mjs",
         "predev": "npm run docs:build",
         "dev": "vite",
         "docs:build": "python3 scripts/build-docs.py",

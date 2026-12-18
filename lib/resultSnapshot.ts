@@ -25,14 +25,50 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function optionalList(value: unknown, check: (item: unknown) => boolean): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(check));
+}
+
+function interval(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && Number.isFinite(value.start) && Number.isFinite(value.end);
+}
+
+function annotation(value: unknown): boolean {
+  return interval(value) && typeof value.label === 'string' && typeof value.shape === 'string'
+    && (value.color === undefined || typeof value.color === 'string');
+}
+
+function hasRingShape(ring: unknown): boolean {
+  return isRecord(ring) && typeof ring.queryId === 'string' && typeof ring.queryName === 'string'
+    && typeof ring.visible === 'boolean' && typeof ring.color === 'string'
+    && isRecord(ring.statistics) && Number.isFinite(ring.statistics.meanIdentity)
+    && Number.isFinite(ring.statistics.genomeCoverage)
+    && (ring.alignmentOutput === undefined || typeof ring.alignmentOutput === 'string')
+    && optionalList(ring.annotations, annotation)
+    && optionalList(ring.graphPoints, point => interval(point) && Number.isFinite(point.value))
+    && Array.isArray(ring.hits) && ring.hits.every(hit => isRecord(hit)
+      && Number.isFinite(hit.refStart) && Number.isFinite(hit.refEnd)
+      && Number.isFinite(hit.percentIdentity) && Number.isFinite(hit.alignmentLength));
+}
+
 function hasPlotShape(value: unknown): value is CircularPlotData {
   if (!isRecord(value) || !isRecord(value.reference) || !isRecord(value.config)) return false;
   return typeof value.reference.name === 'string'
     && typeof value.reference.length === 'number'
     && Number.isFinite(value.reference.length)
-    && Array.isArray(value.rings)
-    && typeof value.config.minIdentity === 'number'
-    && typeof value.config.minAlignmentLength === 'number';
+    && value.reference.length > 0
+    && optionalList(value.reference.gcContent, Number.isFinite)
+    && optionalList(value.reference.gcSkew, Number.isFinite)
+    && optionalList(value.reference.annotations, annotation)
+    && optionalList(value.reference.contigs, item => interval(item) && typeof item.name === 'string')
+    && optionalList(value.reference.features, item => interval(item) && typeof item.type === 'string'
+      && (item.name === undefined || typeof item.name === 'string')
+      && (item.product === undefined || typeof item.product === 'string'))
+    && optionalList(value.reference.cds, item => isRecord(item) && typeof item.name === 'string'
+      && Array.isArray(item.segments) && item.segments.every(interval))
+    && Array.isArray(value.rings) && value.rings.every(hasRingShape)
+    && Number.isFinite(value.config.minIdentity)
+    && Number.isFinite(value.config.minAlignmentLength);
 }
 
 function hasImageConfigShape(value: unknown): value is ImagePropertiesConfig {

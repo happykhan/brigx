@@ -6,6 +6,7 @@ import {
   type RingLayout,
 } from './geometry';
 import { collectReferenceAnnotations } from './referenceAnnotations';
+import { visibleHits } from './rendering/visibleHits';
 import { createGapLookup, type GapLookup } from './gapLookup';
 import type {
   Annotation,
@@ -175,13 +176,9 @@ function buildAlignmentArcs(
   referenceLength: number,
   config: RenderConfig,
 ): AlignmentArcScene[] {
-  const sortedHits = [...ring.hits]
-    .sort((left, right) => (right.refEnd - right.refStart) - (left.refEnd - left.refStart));
-  const drawnRegions: Array<{ start: number; end: number }> = [];
   const arcs: AlignmentArcScene[] = [];
 
-  for (const hit of sortedHits) {
-    if (drawnRegions.some(region => hit.refStart >= region.start && hit.refEnd <= region.end)) continue;
+  for (const hit of visibleHits(ring.hits)) {
     arcs.push({
       startAngle: positionToAngle(hit.refStart, referenceLength),
       endAngle: positionToAngle(hit.refEnd, referenceLength),
@@ -207,7 +204,6 @@ function buildAlignmentArcs(
         coverage: 1,
       },
     });
-    drawnRegions.push({ start: hit.refStart, end: hit.refEnd });
   }
   return arcs;
 }

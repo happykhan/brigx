@@ -5,7 +5,8 @@ import toast from 'react-hot-toast';
 import type { PipelineParams, ProgressUpdate, RingConfig, Annotation } from '@/lib/types';
 import { APP_VERSION } from '@/lib/version';
 import type { BRIGController as BRIGControllerType } from '@/lib/controller';
-import { exportSession, importSession } from '@/lib/session';
+import { exportSession, importSession, parseSession } from '@/lib/session';
+import { readSessionFile, sessionBlob } from '@/lib/sessionFile';
 import type { BRIGXSession } from '@/lib/session';
 import { fetchRemoteJson } from '@/lib/remoteJson';
 import { readFileText } from '@/lib/fileAccess';
@@ -305,25 +306,23 @@ export function useBRIGController() {
     }
   };
 
-  const handleSaveSession = () => {
-    const json = exportSession(
-      APP_VERSION,
-      referenceFile?.name || '',
-      rings,
-      ringAnnotations,
-      params,
-      imageProperties,
-      referenceAnnotations,
-      plotData,
-    );
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `brigx-session-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Session saved');
+  const handleSaveSession = async (compress = false) => {
+    try {
+      const json = exportSession(
+        APP_VERSION, referenceFile?.name || '', rings, ringAnnotations,
+        params, imageProperties, referenceAnnotations, plotData,
+      );
+      const blob = await sessionBlob(json, compress);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${new Date().toISOString().slice(0, 10)}.brigx-session.json${compress ? '.gz' : ''}`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      toast.success('Session saved');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save session');
+    }
   };
 
   const restoreSession = (session: BRIGXSession) => {
@@ -378,7 +377,7 @@ export function useBRIGController() {
     if (!file) return;
 
     try {
-      const session = importSession(await readFileText(file));
+      const session = importSession(await readSessionFile(file));
       restoreSession(session);
 
       toast.success(session.result
@@ -394,7 +393,7 @@ export function useBRIGController() {
   const handleLoadSessionUrl = async (url: string) => {
     setRemoteSessionError(null);
     try {
-      const session = importSession(await fetchRemoteJson(url));
+      const session = parseSession(await fetchRemoteJson(url));
       restoreSession(session);
       toast.success(session.result
         ? 'Public session and saved result loaded for editing. Re-add source FASTA files to rerun alignments.'

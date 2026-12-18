@@ -75,7 +75,7 @@ export function exportSession(
     result: plotData ? createResultSnapshot(plotData, imageConfig) : undefined,
   };
 
-  return JSON.stringify(session, null, 2);
+  return JSON.stringify(session);
 }
 
 /**
@@ -83,12 +83,15 @@ export function exportSession(
  * Returns the session data - caller must re-load files.
  */
 export function importSession(json: string): BRIGXSession {
-  const session: unknown = JSON.parse(json);
+  return parseSession(JSON.parse(json));
+}
+
+export function parseSession(session: unknown): BRIGXSession {
   if (!isSession(session)) {
     throw new Error('Invalid BRIGX session file');
   }
 
-  return session.result
+  return session.result !== undefined
     ? { ...session, result: parseResultSnapshot(session.result) }
     : session;
 }
@@ -197,14 +200,6 @@ function isImageConfig(value: unknown): value is ImagePropertiesConfig {
 
 function isSession(value: unknown): value is BRIGXSession {
   if (!isRecord(value)) return false;
-  let validResult = true;
-  if (value.result !== undefined) {
-    try {
-      parseResultSnapshot(value.result);
-    } catch {
-      validResult = false;
-    }
-  }
   return (value.type === undefined || value.type === SESSION_TYPE)
     && (value.schemaVersion === undefined || value.schemaVersion === SESSION_SCHEMA_VERSION)
     && typeof value.version === 'string'
@@ -218,6 +213,5 @@ function isSession(value: unknown): value is BRIGXSession {
     && Array.isArray(value.rings)
     && value.rings.every(isRing)
     && isPipelineParams(value.params)
-    && isImageConfig(value.imageConfig)
-    && validResult;
+    && isImageConfig(value.imageConfig);
 }

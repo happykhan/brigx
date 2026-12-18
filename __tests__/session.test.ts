@@ -92,6 +92,8 @@ describe('Session Export/Import', () => {
   });
 
   it('should reject invalid session JSON', () => {
+    const saved = JSON.parse(exportSession('0.10.0', 'ref.fa', [], {}, mockParams, mockImageConfig));
+    expect(() => importSession(JSON.stringify({ ...saved, result: null }))).toThrow('Invalid BRIGX result file');
     expect(() => importSession('{}')).toThrow('Invalid BRIGX session file');
     expect(() => importSession('not json')).toThrow();
     expect(() => importSession(JSON.stringify({

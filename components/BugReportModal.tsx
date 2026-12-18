@@ -1,3 +1,5 @@
+import { BUILD_DESCRIPTION } from '@/lib/version';
+
 interface BugReportModalProps {
   onClose: () => void;
 }
@@ -15,6 +17,7 @@ export default function BugReportModal({ onClose }: BugReportModalProps) {
     'Steps to reproduce:',
     '',
     `BRIGX page: ${window.location.href}`,
+    BUILD_DESCRIPTION,
     'Browser and operating system:',
     'Relevant error message:',
   ].join('\n');

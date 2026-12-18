@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { BUILD_COMMIT } from '@/lib/version';
 import { exportSession, importSession, exportProfile, importProfile } from '@/lib/session';
 import type { PipelineParams, Annotation } from '@/lib/types';
 
@@ -75,6 +76,7 @@ describe('Session Export/Import', () => {
     const session = importSession(json);
 
     expect(session.version).toBe('0.2.0');
+    expect(session.buildCommit).toBe(BUILD_COMMIT ?? undefined);
     expect(session.referenceFileName).toBe('reference.fna');
     expect(session.rings).toHaveLength(2);
     expect(session.rings[0].legendText).toBe('K12');
@@ -94,6 +96,7 @@ describe('Session Export/Import', () => {
   it('should reject invalid session JSON', () => {
     const saved = JSON.parse(exportSession('0.10.0', 'ref.fa', [], {}, mockParams, mockImageConfig));
     expect(() => importSession(JSON.stringify({ ...saved, result: null }))).toThrow('Invalid BRIGX result file');
+    expect(() => importSession(JSON.stringify({ ...saved, buildCommit: 'not a commit' }))).toThrow('Invalid BRIGX session file');
     expect(() => importSession('{}')).toThrow('Invalid BRIGX session file');
     expect(() => importSession('not json')).toThrow();
     expect(() => importSession(JSON.stringify({
@@ -119,6 +122,7 @@ describe('Session Export/Import', () => {
     delete legacy.type;
     delete legacy.schemaVersion;
     delete legacy.result;
+    delete legacy.buildCommit;
 
     expect(importSession(JSON.stringify(legacy)).result).toBeUndefined();
   });

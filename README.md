@@ -50,6 +50,28 @@ If you use BRIGx in your research, please cite the original BRIG paper:
 
 Bug reports and feature requests are welcome via [GitHub Issues](https://github.com/happykhan/brigx/issues). Or email me.
 
+## Releases
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) for changes landing on `master`.
+When squash merging, check the final commit subject. For a merge commit, use conventional subjects
+on the individual commits. For example:
+
+- `fix: correct legend placement` or `perf: reduce redraw time` → patch.
+- `feat: support another export format` → minor.
+- `feat!: change the session format` → minor before 1.0, major thereafter.
+- Documentation, tests and maintenance alone do not trigger releases.
+
+[Release Please](.github/workflows/release.yml) groups changes in a release PR. Review the
+version, lockfile, manifest and [changelog](CHANGELOG.md), wait for CI, then merge the
+release PR to publish the `vX.Y.Z` tag and [GitHub release](https://github.com/happykhan/brigx/releases).
+Keep the generated PR title and labels. Do not bump versions manually. To graduate to 1.0
+deliberately, use a `Release-As: 1.0.0` commit footer.
+
+`package.json` supplies the app version. Each build also records its source commit in saved
+sessions (`buildCommit`), copied diagnostics and email bug reports. Source archives without
+Git metadata can supply a full SHA through `BRIGX_BUILD_COMMIT`. The Pixi workspace version
+and session schema version are independent of the app release.
+
 ## Author
 
 Developed by [Nabil-Fareed Alikhan](https://happykhan.com). 

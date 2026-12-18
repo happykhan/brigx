@@ -5,6 +5,7 @@
 import type { PipelineParams, Annotation, AnnotationShape, CircularPlotData, RingConfig } from './types';
 import type { ImagePropertiesConfig } from '@/components/ImageProperties';
 import { createResultSnapshot, parseResultSnapshot, type ResultSnapshot } from './resultSnapshot';
+import { BUILD_COMMIT } from './version';
 
 export const SESSION_TYPE = 'brigx-session';
 export const SESSION_SCHEMA_VERSION = 1;
@@ -27,6 +28,8 @@ export interface BRIGXSession {
   type?: typeof SESSION_TYPE;
   schemaVersion?: typeof SESSION_SCHEMA_VERSION;
   version: string;
+  /** Build that saved the session; older files and source archives may omit it. */
+  buildCommit?: string;
   timestamp: number;
   referenceFileName: string;
   referenceAnnotations?: Annotation[];
@@ -54,6 +57,7 @@ export function exportSession(
     type: SESSION_TYPE,
     schemaVersion: SESSION_SCHEMA_VERSION,
     version,
+    buildCommit: BUILD_COMMIT ?? undefined,
     timestamp: Date.now(),
     referenceFileName,
     referenceAnnotations: [...referenceAnnotations],
@@ -204,6 +208,8 @@ function isSession(value: unknown): value is BRIGXSession {
     && (value.schemaVersion === undefined || value.schemaVersion === SESSION_SCHEMA_VERSION)
     && typeof value.version === 'string'
     && value.version.length > 0
+    && (value.buildCommit === undefined ||
+      (typeof value.buildCommit === 'string' && /^[0-9a-f]{40}$/i.test(value.buildCommit)))
     && isFiniteNumber(value.timestamp)
     && typeof value.referenceFileName === 'string'
     && (

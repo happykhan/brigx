@@ -31,8 +31,6 @@
         "quality:security": "node scripts/check-security.mjs",
         "test": "vitest run",
         "test:watch": "vitest",
-        "version:patch": "npm version patch --no-git-tag-version",
-        "version:minor": "npm version minor --no-git-tag-version",
         "test:coverage": "vitest run --coverage",
         "test:e2e": "playwright test",
         "test:e2e:dev": "playwright test --config playwright.dev.config.ts",

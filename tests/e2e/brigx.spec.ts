@@ -1,6 +1,17 @@
 import { test, expect, type Route } from '@playwright/test'
 import path from 'path'
 import fs from 'fs/promises'
+import { execFileSync } from 'node:child_process'
+
+function expectedCommit() {
+  const provided = process.env.BRIGX_BUILD_COMMIT || process.env.CF_PAGES_COMMIT_SHA
+  if (provided) return provided.toLowerCase()
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return undefined
+  }
+}
 
 const FIXTURES = path.join(process.cwd(), 'tests/fixtures')
 const REFERENCE = path.join(FIXTURES, 'reference.fa')
@@ -296,6 +307,7 @@ test.describe('BRIGX e2e — circular genome plot', () => {
     const emailReportLink = page.getByRole('link', { name: 'Email bug report' })
     await expect(emailReportLink).toBeVisible()
     await expect(emailReportLink).toHaveAttribute('href', /^mailto:nabil@happykhan\.com\?subject=BRIGX%20bug%20report&body=/)
+    expect(decodeURIComponent((await emailReportLink.getAttribute('href'))!)).toContain(`commit ${expectedCommit() ?? 'unknown'}`)
     await expect(page.getByText(/what happened and what you expected/)).toBeVisible()
     await expect(page.getByText(/steps needed to reproduce/)).toBeVisible()
     await expect(page.getByText(/error message and a screenshot/)).toBeVisible()
@@ -508,6 +520,7 @@ test.describe('BRIGX e2e — circular genome plot', () => {
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     expect(copied).toContain('BRIGX error\n\nFailed to fetch formatdb.js: 503')
     expect(copied).toContain('Diagnostic log')
+    expect(copied).toContain(`commit ${expectedCommit() ?? 'unknown'}`)
     expect(copied).toContain('[ERROR] [Page] Alignment error:')
 
     await page.unroute(formatdbPattern, failFormatdb)
@@ -740,6 +753,7 @@ test('new sessions save BLAST+ and older sessions retain Legacy', async ({ page 
   const file = await (await saved).path()
   const session = JSON.parse(await fs.readFile(file, 'utf8'))
   expect(session.params.blastEngine).toBe('plus')
+  expect(session.buildCommit).toBe(expectedCommit())
 
   await load.setInputFiles(EXAMPLE_SESSION)
   await expect(engine).toHaveValue('legacy')

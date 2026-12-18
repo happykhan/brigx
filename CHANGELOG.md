@@ -2,6 +2,13 @@
 
 BRIGX follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Release Please updates this file from conventional commits.
 
+## [0.11.0](https://github.com/happykhan/brigx/compare/v0.10.0...v0.11.0) (2026-12-18)
+
+
+### Features
+
+* record build commits in sessions and diagnostics and automate releases ([#60](https://github.com/happykhan/brigx/issues/60)) ([a832612](https://github.com/happykhan/brigx/commit/a832612b730c796db184cccc04c614590878f7ac))
+
 ## [0.10.0](https://github.com/happykhan/brigx/releases/tag/v0.10.0) (2026-12-18)
 
 ### Added

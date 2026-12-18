@@ -2,6 +2,13 @@
 
 BRIGX follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Release Please updates this file from conventional commits.
 
+## [0.11.1](https://github.com/happykhan/brigx/compare/v0.11.0...v0.11.1) (2026-12-18)
+
+
+### Performance Improvements
+
+* reuse Canvas state and skip offscreen arcs during redraws ([#62](https://github.com/happykhan/brigx/issues/62)) ([ee4f7eb](https://github.com/happykhan/brigx/commit/ee4f7eb6ca408735bd10fda2b01353e9bf7af62a))
+
 ## [0.11.0](https://github.com/happykhan/brigx/compare/v0.10.0...v0.11.0) (2026-12-18)
 
 

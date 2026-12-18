@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchRemoteJson, normalizeRemoteJsonUrl } from '@/lib/remoteJson';
-import { importSession } from '@/lib/session';
+import { parseSession } from '@/lib/session';
 
 const filename = 'example.brigx-session.json';
 const raw = `https://raw.githubusercontent.com/owner/repo/main/${filename}`;
@@ -52,7 +52,7 @@ describe('public session URL adapters', () => {
 describe('bounded anonymous downloads', () => {
   it('omits credentials, referrer and cache and forbids automatic redirects', async () => {
     const fetch = vi.fn().mockResolvedValue(json({ hello: 'world' })); vi.stubGlobal('fetch', fetch);
-    expect(await fetchRemoteJson(raw)).toBe('{"hello":"world"}');
+    expect(await fetchRemoteJson(raw)).toEqual({ hello: 'world' });
     expect(fetch).toHaveBeenCalledWith(raw, expect.objectContaining({
       credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: expect.any(AbortSignal),
     }));
@@ -65,8 +65,17 @@ describe('bounded anonymous downloads', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Sign in</html>')));
     await expect(fetchRemoteJson(raw)).rejects.toThrow('did not return JSON');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ wrong: 'schema' })));
-    const text = await fetchRemoteJson(raw);
-    expect(() => importSession(text)).toThrow();
+    const value = await fetchRemoteJson(raw);
+    expect(() => parseSession(value)).toThrow();
+  });
+  it('decodes multibyte characters split across network chunks', async () => {
+    const bytes = new TextEncoder().encode('{"title":"Ø"}');
+    const stream = new ReadableStream({ start(controller) {
+      for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
+      controller.close();
+    } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(stream)));
+    expect(await fetchRemoteJson(raw)).toEqual({ title: 'Ø' });
   });
   it('rejects oversized Content-Length without reading the body', async () => {
     const response = new Response('small', { headers: { 'content-length': String(25 * 1024 * 1024 + 1) } });
@@ -115,7 +124,7 @@ describe('Gist resolution', () => {
     const fetch = vi.fn().mockResolvedValueOnce(json(gistMetadata([{ filename, raw_url: gistRaw, ...{ truncated } }])))
       .mockResolvedValueOnce(json({ result: true }));
     vi.stubGlobal('fetch', fetch);
-    expect(await fetchRemoteJson(gist)).toBe('{"result":true}');
+    expect(await fetchRemoteJson(gist)).toEqual({ result: true });
     expect(fetch.mock.calls.map(call => call[0])).toEqual([`https://api.github.com/gists/${gistId}`, gistRaw]);
   });
   it('uses the file hash returned by the pinned Gist revision endpoint', async () => {

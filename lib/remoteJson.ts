@@ -66,7 +66,7 @@ async function resolveMetadata(source: RemoteSessionSource, read: ReadRemoteJson
 }
 
 /** Download only provider-approved URLs. Reject redirects before the browser follows them. */
-export async function fetchRemoteJson(input: string): Promise<string> {
+export async function fetchRemoteJson(input: string): Promise<unknown> {
   const source = recognizeRemoteSession(input);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), REMOTE_FETCH_TIMEOUT_MS);
@@ -91,7 +91,8 @@ export async function fetchRemoteJson(input: string): Promise<string> {
     }
     const reader = response.body?.getReader();
     if (!reader) throw new Error('The provider returned an empty response');
-    const chunks: Uint8Array[] = [];
+    const decoder = new TextDecoder();
+    const chunks: string[] = [];
     let size = 0;
     try {
       while (true) {
@@ -102,13 +103,11 @@ export async function fetchRemoteJson(input: string): Promise<string> {
           await reader.cancel();
           throw new Error('The public session response is larger than 25 MB');
         }
-        chunks.push(value);
+        chunks.push(decoder.decode(value, { stream: true }));
       }
     } finally { reader.releaseLock(); }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return new TextDecoder().decode(bytes);
+    chunks.push(decoder.decode());
+    return chunks.join('');
   };
   const readJson: ReadRemoteJson = async url => {
     const text = await readText(url);
@@ -117,10 +116,7 @@ export async function fetchRemoteJson(input: string): Promise<string> {
   };
   try {
     const url = await resolveMetadata(source, readJson);
-    const text = await readText(url);
-    try { JSON.parse(text); }
-    catch { throw new Error('The provider did not return JSON. Check that the file is public.'); }
-    return text;
+    return await readJson(url);
   } catch (error) {
     if (controller.signal.aborted) throw new Error('The public session provider took too long (20 seconds). Try again.');
     if (error instanceof TypeError) throw new Error('Could not fetch the public session. Check public access and use a direct file URL; redirects are not supported.');

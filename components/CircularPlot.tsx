@@ -24,6 +24,7 @@ interface TooltipInfo extends PlotTooltip {
 export default function CircularPlot({ data, imageProperties, onViewStateChange, squarePlot = false, centreViewSignal = 0, exportCanvasRef }: CircularPlotProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CanvasPlotRenderer | null>(null);
+  const pendingFrame = useRef<number | null>(null);
   const [tooltip, setTooltip] = useState<TooltipInfo | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -64,6 +65,20 @@ export default function CircularPlot({ data, imageProperties, onViewStateChange,
       gcLegendPos: legendPos.gcLegendPos,
       ringLegendPos: legendPos.ringLegendPos,
     });
+  }, []);
+
+  const scheduleRedraw = useCallback(() => {
+    if (pendingFrame.current !== null) return;
+    pendingFrame.current = requestAnimationFrame(() => {
+      pendingFrame.current = null;
+      rendererRef.current?.redraw(zoomRef.current, panRef.current.x, panRef.current.y);
+      emitViewState();
+    });
+  }, [emitViewState]);
+
+  useEffect(() => () => {
+    if (pendingFrame.current !== null) cancelAnimationFrame(pendingFrame.current);
+    pendingFrame.current = null;
   }, []);
 
   // Render at the container's actual pixel size, preserving zoom/pan
@@ -118,26 +133,31 @@ export default function CircularPlot({ data, imageProperties, onViewStateChange,
     renderAtSize();
   }, [data, imageProperties, renderAtSize]);
 
-  // Re-render on container resize (e.g. expand/shrink)
+  // The backing store has a fixed logical size. Resizing usually needs only CSS.
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
-    let resizeTimer: ReturnType<typeof setTimeout>;
-    const observer = new ResizeObserver(() => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(renderAtSize, 100);
+    const observer = new ResizeObserver(([entry]) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      if (canvas.width !== Math.floor(1000 * (window.devicePixelRatio || 1))) {
+        renderAtSize();
+        return;
+      }
+      const size = Math.floor(Math.min(entry.contentRect.width, entry.contentRect.height));
+      canvas.style.width = canvas.style.height = `${size}px`;
     });
     observer.observe(wrapper);
     return () => observer.disconnect();
   }, [renderAtSize]);
 
   // Redraw on zoom/pan change
+  const previousView = useRef({ zoom, pan });
   useEffect(() => {
-    if (rendererRef.current) {
-      rendererRef.current.redraw(zoom, pan.x, pan.y);
-    }
-    emitViewState();
-  }, [zoom, pan, emitViewState]);
+    if (previousView.current.zoom === zoom && previousView.current.pan === pan) return;
+    previousView.current = { zoom, pan };
+    scheduleRedraw();
+  }, [zoom, pan, scheduleRedraw]);
 
   // A fullscreen transition should not preserve a plot dragged partly off-canvas.
   // Keep the user's zoom and legend placement, but centre the circular map.
@@ -186,8 +206,7 @@ export default function CircularPlot({ data, imageProperties, onViewStateChange,
       const scale = 1000 / (canvasRef.current.offsetWidth || 1000);
       rendererRef.current.moveLegend(draggingLegend, dx * scale, dy * scale, zoom);
       setLegendDragStart({ x: e.clientX, y: e.clientY });
-      rendererRef.current.redraw(zoom, pan.x, pan.y);
-      emitViewState();
+      scheduleRedraw();
       return;
     }
 
@@ -232,11 +251,25 @@ export default function CircularPlot({ data, imageProperties, onViewStateChange,
   const handleZoomOut = () => setZoom(prev => Math.max(prev / 1.2, 0.3));
   const handleResetView = () => { setZoom(1); setPan({ x: 0, y: 0 }); };
   const handleCenterView = () => setPan({ x: 0, y: 0 });
+  const handlePlotKey = (event: React.KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    switch (event.key) {
+      case 'ArrowLeft': setPan(p => ({ ...p, x: p.x - 20 })); break;
+      case 'ArrowRight': setPan(p => ({ ...p, x: p.x + 20 })); break;
+      case 'ArrowUp': setPan(p => ({ ...p, y: p.y - 20 })); break;
+      case 'ArrowDown': setPan(p => ({ ...p, y: p.y + 20 })); break;
+      case '+': case '=': handleZoomIn(); break;
+      case '-': handleZoomOut(); break;
+      case '0': handleResetView(); break;
+      default: return;
+    }
+    event.preventDefault();
+    setTooltip(null);
+  };
   const handleResetLegends = () => {
     if (!rendererRef.current) return;
     rendererRef.current.resetLegendPositions();
-    rendererRef.current.redraw(zoomRef.current, panRef.current.x, panRef.current.y);
-    emitViewState();
+    scheduleRedraw();
   };
 
   // Scroll to zoom
@@ -298,6 +331,11 @@ export default function CircularPlot({ data, imageProperties, onViewStateChange,
       >
         <canvas
           ref={setCanvasElement}
+          tabIndex={0}
+          onKeyDown={handlePlotKey}
+          aria-description="Use the arrow keys to pan, plus and minus to zoom, and zero to reset."
+          role="img"
+          aria-label={`${imageProperties.title || data.reference.name}: circular comparison with ${data.rings.filter(ring => ring.visible).length} visible rings`}
           style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', background: 'white', boxShadow: '0 0 0 1px var(--gx-border)' }}
         />
         {tooltip && tooltip.x != null && tooltip.y != null && (

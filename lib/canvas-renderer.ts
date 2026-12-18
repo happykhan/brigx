@@ -13,52 +13,17 @@ import {
 import { drawCanvasAnnotations } from './rendering/canvasAnnotations';
 import { drawAnnularArc, drawCircle } from './rendering/canvasPrimitives';
 import { drawCanvasLegend } from './rendering/canvasLegends';
+import { buildGCLegendScene, buildRingLegendScene } from './rendering/legendLayout';
 
-interface HitRegion {
-  innerR: number;
-  outerR: number;
-  startAngle: number;
-  endAngle: number;
-  tooltip: PlotTooltip;
-}
-
-function findHitRegion(regions: readonly HitRegion[], r: number, angle: number): PlotTooltip | null {
-  for (let i = regions.length - 1; i >= 0; i--) {
-    const hr = regions[i];
-    if (r < hr.innerR || r > hr.outerR) continue;
-
-    // Normalise angles for comparison
-    let s = hr.startAngle;
-    let e = hr.endAngle;
-    let a = angle;
-    // Bring all into 0..2PI
-    while (s < 0) s += 2 * Math.PI;
-    while (e < 0) e += 2 * Math.PI;
-    while (a < 0) a += 2 * Math.PI;
-
-    // Handle wrap-around
-    if (s <= e) {
-      if (a >= s && a <= e) return hr.tooltip;
-    } else {
-      if (a >= s || a <= e) return hr.tooltip;
-    }
-  }
-  return null;
-}
-
-// ----- Cached geometry for efficient redraw -----
-interface CachedScene {
-  data: CircularPlotData;
-  config: RenderConfig;
-  width: number;
-  height: number;
-}
+import { buildHitLookup, findHitRegion, type HitRegion } from './rendering/hitLookup';
 
 export class CanvasPlotRenderer {
   private config: RenderConfig;
   private hitRegions: HitRegion[] = [];
+  private lookup = buildHitLookup([]);
   private annotationHitRegions: HitRegion[] = [];
-  private cachedScene: CachedScene | null = null;
+  private cachedScene: PlotScene | null = null;
+  private collectingRegions = false;
   private canvas: HTMLCanvasElement | null = null;
   private gapTracks: PlotScene['rings'] = [];
   private referenceLength = 0;
@@ -104,10 +69,14 @@ export class CanvasPlotRenderer {
 
     // Don't set CSS size here - let the component control it
 
-    this.cachedScene = { data, config: { ...this.config }, width: canvas.width, height: canvas.height };
+    this.cachedScene = buildPlotScene(data, this.config);
     this.hitRegions = [];
     this.annotationHitRegions = [];
-    this.drawScene(canvas, data, zoom, panX, panY, dpr);
+    this.collectingRegions = true;
+    this.drawScene(canvas, this.cachedScene, zoom, panX, panY, dpr);
+    this.collectingRegions = false;
+    this.lookup = buildHitLookup(this.hitRegions);
+    this.hitRegions = [];
   }
 
   /**
@@ -116,9 +85,7 @@ export class CanvasPlotRenderer {
   redraw(zoom: number, panX: number, panY: number): void {
     if (!this.canvas || !this.cachedScene) return;
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    this.hitRegions = [];
-    this.annotationHitRegions = [];
-    this.drawScene(this.canvas, this.cachedScene.data, zoom, panX, panY, dpr);
+    this.drawScene(this.canvas, this.cachedScene, zoom, panX, panY, dpr);
   }
 
   /**
@@ -154,7 +121,7 @@ export class CanvasPlotRenderer {
       }
     }
 
-    return findHitRegion(this.hitRegions, r, angle);
+    return this.lookup(r, angle);
   }
 
   /**
@@ -204,7 +171,7 @@ export class CanvasPlotRenderer {
 
   private drawScene(
     canvas: HTMLCanvasElement,
-    data: CircularPlotData,
+    scene: PlotScene,
     zoom: number,
     panX: number,
     panY: number,
@@ -213,13 +180,6 @@ export class CanvasPlotRenderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const scene = buildPlotScene(data, this.config, {
-      zoom,
-      panX,
-      panY,
-      gcLegendPos: this.gcLegendPos,
-      ringLegendPos: this.ringLegendPos,
-    });
     const w = scene.width;
     const h = scene.height;
     const cx = scene.centerX;
@@ -291,13 +251,14 @@ export class CanvasPlotRenderer {
     ctx.restore();
 
     // Legends remain fixed while the map is panned or zoomed.
-    this.gcLegendBounds = scene.gcLegend ? drawCanvasLegend(ctx, scene.gcLegend) : null;
-    this.ringLegendBounds = scene.ringLegend ? drawCanvasLegend(ctx, scene.ringLegend) : null;
-
-  }
-
- private addHitRegion(innerR: number, outerR: number, startAngle: number, endAngle: number, tooltip: PlotTooltip): void {
-    this.hitRegions.push({ innerR, outerR, startAngle, endAngle, tooltip });
+    const gc = scene.gcLegend && this.gcLegendPos
+      ? buildGCLegendScene(this.config, this.gcLegendPos, !!scene.gcContent, !!scene.gcSkew)
+      : scene.gcLegend;
+    const rings = scene.ringLegend && this.ringLegendPos
+      ? buildRingLegendScene(this.config, this.ringLegendPos, scene.rings.map(track => track.ring))
+      : scene.ringLegend;
+    this.gcLegendBounds = gc ? drawCanvasLegend(ctx, gc) : null;
+    this.ringLegendBounds = rings ? drawCanvasLegend(ctx, rings) : null;
   }
 
   // ------- GC Content Ring -------
@@ -323,7 +284,7 @@ export class CanvasPlotRenderer {
         arc.fill,
         arc.opacity,
       );
-      this.addHitRegion(arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.tooltip);
+      if (this.collectingRegions) this.hitRegions.push(arc);
     }
   }
 
@@ -336,7 +297,7 @@ export class CanvasPlotRenderer {
   ): void {
     for (const arc of arcs) {
       drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.fill);
-      this.addHitRegion(arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.tooltip);
+      if (this.collectingRegions) this.hitRegions.push(arc);
     }
   }
 
@@ -354,7 +315,7 @@ export class CanvasPlotRenderer {
 
     for (const arc of arcs) {
       drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.fill, arc.opacity);
-      this.addHitRegion(arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.tooltip);
+      if (this.collectingRegions) this.hitRegions.push(arc);
     }
   }
 
@@ -367,7 +328,7 @@ export class CanvasPlotRenderer {
   ): void {
     for (const arc of arcs) {
       drawAnnularArc(ctx, cx, cy, arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.fill, arc.opacity);
-      this.addHitRegion(arc.innerRadius, arc.outerRadius, arc.startAngle, arc.endAngle, arc.tooltip);
+      if (this.collectingRegions) this.hitRegions.push(arc);
 
       if (arc.label) {
         ctx.save();
@@ -406,7 +367,8 @@ export class CanvasPlotRenderer {
       labelInward,
       labelFontSize: this.config.labelFontSize,
       addHitRegion: (startAngle, endAngle, tooltip) => {
-        const region = { innerR: innerRadius, outerR: outerRadius, startAngle, endAngle, tooltip };
+        if (!this.collectingRegions) return;
+        const region = { innerRadius, outerRadius, startAngle, endAngle, tooltip };
         this.hitRegions.push(region);
         this.annotationHitRegions.push(region);
       },

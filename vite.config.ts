@@ -3,11 +3,37 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 import { readFileSync } from 'fs'
+import { visibleHits } from './lib/rendering/visibleHits'
+import type { ResultSnapshot } from './lib/resultSnapshot'
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
+
+// The interactive landing figure needs the painted arcs, not the full editor session.
+function landingFigure() {
+  const { result }: { result: ResultSnapshot } = JSON.parse(
+    readFileSync('public/examples/ecoli-comparison.brigx-session.json', 'utf8'),
+  )
+  for (const ring of result.plot.rings) {
+    ring.hits = visibleHits(ring.hits)
+    delete ring.alignmentOutput
+  }
+  return JSON.stringify(result)
+}
 
 export default defineConfig({
   plugins: [
     tailwindcss(),
+    {
+      name: 'landing-figure',
+      configureServer(server) {
+        server.middlewares.use('/examples/landing.json', (_req, res) => {
+          res.setHeader('Content-Type', 'application/json')
+          res.end(landingFigure())
+        })
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'examples/landing.json', source: landingFigure() })
+      },
+    },
     react(),
     {
       name: 'manual-directory-index',

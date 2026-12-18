@@ -58,4 +58,18 @@ describe('BRIGX result snapshots', () => {
       schemaVersion: 2,
     })).toThrow('Unsupported BRIGX result version');
   });
+  it('rejects malformed nested plot data before rendering', () => {
+    for (const partial of [
+      { rings: [null] },
+      { rings: [{ queryId: 'r', visible: true, color: '#000', queryName: 'r',
+        statistics: { genomeCoverage: 1, meanIdentity: 2 }, hits: [{ refStart: 'invalid' }] }] },
+      { reference: { ...plot.reference, length: 0 } },
+      { reference: { ...plot.reference, gcContent: [NaN] } },
+      { reference: { ...plot.reference, annotations: [null] } },
+      { reference: { ...plot.reference, cds: [{ name: 'feature', segments: [{}] }] } },
+    ]) {
+      expect(() => parseResultSnapshot({ title: 'Broken', imageConfig, plot: { ...plot, ...partial } }))
+        .toThrow('Invalid BRIGX result file');
+    }
+  });
 });

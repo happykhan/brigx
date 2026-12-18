@@ -2,29 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ProductNav from '@/components/ProductNav';
 import ResultViewer from '@/components/ResultViewer';
-import { readFileText } from '@/lib/fileAccess';
-import { parseResultSnapshotJson, type ResultSnapshot } from '@/lib/resultSnapshot';
+import { readSessionFile } from '@/lib/sessionFile';
+import { parseResultSnapshot, type ResultSnapshot } from '@/lib/resultSnapshot';
 import { fetchRemoteJson } from '@/lib/remoteJson';
-import { importSession } from '@/lib/session';
+import { parseSession } from '@/lib/session';
 
 interface ViewerPayload {
   snapshot: ResultSnapshot;
   editableSession: boolean;
 }
 
-function parseViewerPayload(json: string): ViewerPayload {
-  try {
-    const session = importSession(json);
+function parseViewerPayload(json: unknown): ViewerPayload {
+  if (json && typeof json === 'object' && 'rings' in json) {
+    const session = parseSession(json);
     if (!session.result) {
       throw new Error('This older session has no embedded result to preview');
     }
     return { snapshot: session.result, editableSession: true };
-  } catch (sessionError) {
-    if (sessionError instanceof Error && sessionError.message.includes('no embedded result')) {
-      throw sessionError;
-    }
-    return { snapshot: parseResultSnapshotJson(json), editableSession: false };
   }
+  return { snapshot: parseResultSnapshot(json), editableSession: false };
 }
 
 export default function ViewerPage() {
@@ -59,7 +55,7 @@ export default function ViewerPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const payload = parseViewerPayload(await readFileText(file));
+      const payload = parseViewerPayload(JSON.parse(await readSessionFile(file)));
       if (sourceUrl) {
         setSearchParams({}, { replace: true });
         setUrlInput('');
@@ -77,7 +73,7 @@ export default function ViewerPage() {
     <input
       ref={inputRef}
       type="file"
-      accept=".json,.brigx-result.json,.brigx-session.json,application/json"
+      accept=".json,.gz,application/json,application/gzip"
       className="hidden"
       aria-label="BRIGX result file"
       onChange={handleFile}

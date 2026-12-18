@@ -20,6 +20,10 @@
 
 The session stores ring settings, annotations, parameters, image settings and filenames. A session saved with a result also includes the computed plot. The original input files are not bundled. A configuration-only session has no result for Viewer to display.
 
+For a smaller local copy, choose **Save .gz**. The compressed `.brigx-session.json.gz` contains the same JSON. Open it directly with **Load session** or **Viewer** in a browser with gzip support. The limit for compressed sessions is 128 MiB after decompression. For larger sessions, older browsers or public links, use **Save session** to download plain JSON. Compression provides no privacy protection.
+
+Once **Viewer** has loaded, you can open local files in that tab without a network connection. Reloading the page or fetching a public link requires a connection. Tab to the plot and press the arrow keys to pan, `+` or `-` to zoom, or `0` to reset the view.
+
 !!! tip "Try this before sending the file"
     The **Data** button and **Save session** both download JSON. If you see a file named `brig-data-…json`, you have the raw plot. Return to the web app and use **Save session** to create the interactive copy.
 
